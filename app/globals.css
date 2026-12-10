@@ -1,26 +1,214 @@
 @import "tailwindcss";
 
+@theme {
+  /* Breakpoints: widescreen + 2K/4K */
+  --breakpoint-3xl: 120rem; /* 1920px */
+  --breakpoint-4xl: 160rem; /* 2560px */
+
+  /* Brand palette */
+  --color-forest-950: #0f2a17;
+  --color-forest-900: #173a20;
+  --color-forest-800: #1e4a28;
+  --color-forest-700: #285c32;
+  --color-forest-600: #357040;
+  --color-cream-50: #fdfaf3;
+  --color-cream-100: #f8f1e2;
+  --color-cream-200: #efe3c8;
+  --color-gold-300: #f3cf6b;
+  --color-gold-400: #ebb93a;
+  --color-gold-500: #d9a21f;
+  --color-gold-600: #b5830f;
+  --color-ink: #1f2937;
+  --color-ink-muted: #4b5563;
+
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+
+  /* Fluid type scale (RESPONSIVE_GUIDELINES.md) */
+  --text-fluid-sm: clamp(0.875rem, 0.85rem + 0.15vw, 1rem);
+  --text-fluid-base: clamp(1rem, 0.95rem + 0.25vw, 1.25rem);
+  --text-fluid-lg: clamp(1.125rem, 1.05rem + 0.4vw, 1.5rem);
+  --text-fluid-h3: clamp(1.125rem, 1rem + 0.6vw, 1.625rem);
+  --text-fluid-h2: clamp(1.75rem, 1.3rem + 1.8vw, 3.25rem);
+  --text-fluid-h1: clamp(1.875rem, 1.2rem + 3.6vw, 5rem);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: clamp(72px, 6vw, 104px);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream-50);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-fluid-base);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Playfair defaults to old-style figures (₹950 looks like ₹95o) */
+.font-serif {
+  font-variant-numeric: lining-nums;
+}
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* One container for navbar + every section (WIDESCREEN_MARGINS_GUIDELINES.md) */
+.container-main {
+  width: min(92%, 1440px);
+  margin-inline: auto;
+  padding-inline: clamp(0rem, 1.5vw, 1.5rem);
+}
+@media (min-width: 1920px) {
+  .container-main {
+    width: min(92%, 1800px);
+  }
+}
+@media (min-width: 2560px) {
+  .container-main {
+    width: min(92%, 2200px);
+  }
+}
+
+.section-y {
+  padding-block: clamp(2.5rem, 4.5vw, 4.5rem);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* FAQ: native <details>, hide default marker */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .faq-plus {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Side drawers (native <dialog>) */
+.drawer[open] {
+  animation: drawer-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.drawer[open]::backdrop {
+  background: rgb(15 42 23 / 0.55);
+  animation: fade-in 0.28s ease-out;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Long-form text (policies, about) */
+.prose-velora {
+  max-width: 70ch;
+  color: var(--color-ink);
+}
+.prose-velora h2 {
+  margin-top: 2.25rem;
+  font-family: var(--font-serif);
+  font-size: var(--text-fluid-h3);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-forest-900);
+}
+.prose-velora p,
+.prose-velora ul {
+  margin-top: 0.875rem;
+  line-height: 1.75;
+}
+.prose-velora ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.prose-velora li + li {
+  margin-top: 0.4rem;
+}
+.prose-velora a {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: var(--color-forest-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* PDP: room for the mobile sticky Add to Cart bar so it never hides the footer */
+@media (max-width: 1023.98px) {
+  body:has(.pdp-sticky-bar) {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Full-screen product image viewer */
+.lightbox[open] {
+  animation: fade-in 0.2s ease-out;
+}
+
+/* PDP gallery: hover zoom, only for a real mouse (no sticky zoom on touch screens) */
+.zoom-pane {
+  transition: transform 0.25s ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .zoom-host:hover .zoom-pane {
+    transform: scale(2);
+  }
+  .zoom-host:hover .zoom-badge {
+    opacity: 0;
+  }
+}
+.zoom-badge {
+  transition: opacity 0.2s;
+}
+
+/* Announcement bar (phones): the incoming message slides up, the old one slides out */
+.ann-item {
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.5s ease;
+}
+/* waiting messages jump back below without sweeping across the bar */
+.ann-item.ann-idle {
+  transition: none;
+}
+
+/* Room for the mobile bottom tab bar so it never covers the footer */
+@media (max-width: 1023.98px) {
+  body:has(.mobile-tabbar) {
+    padding-bottom: calc(57px + env(safe-area-inset-bottom));
+  }
 }

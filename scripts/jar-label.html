@@ -1,0 +1,93 @@
+<!doctype html>
+<!--
+  Velora Farms jar label artwork. Rendered by scripts/label_jars.py with
+  headless Chrome at the exact label size, transparent background.
+  Query params: name, weight, animal (cow | buffalo)
+-->
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Poppins:wght@500;600;700;800&display=block" rel="stylesheet" />
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    --u: min(1vh, 0.82vw); /* one "unit" that fits both wide and narrow labels */
+    color: #1e4a28;
+    font-family: "Poppins", sans-serif;
+  }
+  .label {
+    width: 76vw; height: 90vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .sprout { height: calc(var(--u) * 6); margin-bottom: calc(var(--u) * 0.8); width: auto; color: #b5830f; }
+  .brand {
+    font-family: "Playfair Display", serif; font-weight: 800;
+    font-size: calc(var(--u) * 19); line-height: 0.95; letter-spacing: 0.05em;
+    margin-top: calc(var(--u) * 0.5);
+  }
+  .farms {
+    font-weight: 700; font-size: calc(var(--u) * 5.6); letter-spacing: 0.55em;
+    margin-right: -0.55em; color: #b5830f; line-height: 1; margin-top: calc(var(--u) * 1.6);
+  }
+  .rule { display: flex; align-items: center; gap: calc(var(--u) * 1.5); margin-top: calc(var(--u) * 2.4); }
+  .rule i { display: block; width: calc(var(--u) * 9); height: max(1px, calc(var(--u) * 0.45)); background: #b5830f; }
+  .animal { height: calc(var(--u) * 15); width: auto; color: #1e4a28; }
+  .name {
+    font-weight: 800; font-size: calc(var(--u) * 9.6); line-height: 1.05; letter-spacing: 0.01em;
+    margin-top: calc(var(--u) * 2); white-space: nowrap;
+  }
+  .method {
+    font-weight: 600; font-size: calc(var(--u) * 5); letter-spacing: 0.32em; margin-right: -0.32em;
+    color: #285c32; margin-top: calc(var(--u) * 1.6); white-space: nowrap;
+  }
+  .weight {
+    margin-top: calc(var(--u) * 2.4); font-weight: 700; font-size: calc(var(--u) * 6.4);
+    color: #1e4a28; display: flex; align-items: center; gap: calc(var(--u) * 2); white-space: nowrap;
+  }
+  .weight i { display: block; width: calc(var(--u) * 5); height: max(1px, calc(var(--u) * 0.5)); background: #1e4a28; }
+</style>
+</head>
+<body>
+  <div class="label">
+    <svg class="sprout" viewBox="2 4 20 10.5" fill="currentColor" aria-hidden="true">
+      <path d="M11.2 22V12.8C11.2 8 8 4.6 2.6 4.6 2.6 9.4 5.8 12.8 11.2 12.8Z" />
+      <path d="M12.8 22V12.8C12.8 8 16 4.6 21.4 4.6 21.4 9.4 18.2 12.8 12.8 12.8Z" />
+    </svg>
+    <div class="brand">VELORA</div>
+    <div class="farms">FARMS</div>
+    <div class="rule"><i></i><svg id="animal" class="animal" viewBox="0 0 120 64"></svg><i></i></div>
+    <div class="name" id="name"></div>
+    <div class="method">BILONA METHOD</div>
+    <div class="weight"><i></i><span id="weight"></span><i></i></div>
+  </div>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById("name").textContent = q.get("name") || "A2 DESI COW GHEE";
+  document.getElementById("weight").textContent = q.get("weight") || "500 g";
+  const buffalo = q.get("animal") === "buffalo";
+
+  // Side-view zebu cow (hump) or buffalo (swept-back horns), facing right.
+  // back + hump (zebu cow) or flat back (buffalo)
+  const back = buffalo ? "L86 17" : "L64 18 C68 11 77 10 81 16 C85 16 88 18 90 21";
+  const body = `<path d="M14 30 C14 22 20 18 30 18 ${back} L99 22 C101 20 103 19 106 19
+      C110 21 114 27 114 32 C114 36 111 38 107 37 L101 36 C99 41 96 44 92 46
+      L92 64 L87 64 L86 48 L80 48 L79 64 L74 64 L73 46 L39 46 L38 64 L33 64 L32 46
+      L27 45 L26 64 L21 64 L19 42 C15 39 14 35 14 30 Z"/>
+    <path d="M15 25 C9 30 8 42 10 53 L13 53 C12 44 13 34 18 29 Z"/>
+    <path d="M9 52 C8 56 10 58 12 58 C13 56 13 54 12 52 Z"/>`;
+  const horns = buffalo
+    ? `<path d="M101 22 C92 18 92 8 101 5 C108 3 114 7 114 12 C110 9 104 9 102 13 C101 16 103 19 105 21 Z"/>`
+    : `<path d="M101 22 C99 16 101 11 105 9 C104 13 104 17 105 21 Z"/>
+       <path d="M95 24 L89 22 C90 26 92 28 96 28 Z"/>`;
+  const animal = document.getElementById("animal");
+  animal.setAttribute("viewBox", "6 2 112 64");
+  animal.innerHTML = `<g fill="currentColor">${body}${horns}</g>`;
+
+  document.fonts.ready.then(() => document.body.setAttribute("data-ready", "1"));
+</script>
+</body>
+</html>

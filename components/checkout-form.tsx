@@ -1,0 +1,272 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent, type InputHTMLAttributes } from "react";
+import { placeOrder, type CheckoutInput } from "@/app/checkout/actions";
+import { INDIAN_STATES } from "@/lib/content";
+import { formatINR } from "@/lib/products";
+import { BagIcon, ShieldIcon, TruckIcon, WalletIcon } from "./icons";
+import { QtyStepper } from "./product-controls";
+import { useHydrated, useStore } from "./store";
+import { btnGold, fieldInput, fieldLabel } from "./ui";
+
+export const LAST_ORDER_KEY = "velora-last-order";
+
+type Errors = Partial<Record<keyof CheckoutInput | "form", string>>;
+type Field = Exclude<keyof CheckoutInput, "items">;
+
+export function CheckoutForm() {
+  const router = useRouter();
+  const { lines, subtotal, count, setQty, removeFromCart, clearCart } = useStore();
+  const [errors, setErrors] = useState<Errors>({});
+  const [pending, startTransition] = useTransition();
+  const hydrated = useHydrated();
+
+  // the saved cart only exists in the browser: don't flash "empty" before it loads
+  if (!hydrated) {
+    return <div aria-busy="true" className="min-h-[60vh] animate-pulse rounded-2xl bg-cream-100" />;
+  }
+
+  if (lines.length === 0) {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl border border-cream-200 bg-white px-6 py-14 text-center shadow-sm">
+        <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-cream-100 text-forest-700">
+          <BagIcon className="h-9 w-9" />
+        </span>
+        <h2 className="mt-5 font-serif text-(length:--text-fluid-h3) font-bold text-forest-900">Your cart is empty</h2>
+        <p className="mx-auto mt-2 max-w-[40ch] text-ink-muted">Add some pure Bilona ghee to your cart to check out.</p>
+        <Link href="/shop" className={`${btnGold} mt-6`}>
+          Shop Ghee
+        </Link>
+      </div>
+    );
+  }
+
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const get = (k: Field) => String(fd.get(k) ?? "");
+    const input: CheckoutInput = {
+      name: get("name"),
+      phone: get("phone"),
+      email: get("email"),
+      address: get("address"),
+      landmark: get("landmark"),
+      city: get("city"),
+      state: get("state"),
+      pincode: get("pincode"),
+      notes: get("notes"),
+      items: lines.map((l) => ({ slug: l.product.slug, qty: l.qty })),
+    };
+    startTransition(async () => {
+      try {
+        const res = await placeOrder(input);
+        if (!res.ok) {
+          setErrors(res.errors);
+          const first = Object.keys(res.errors).find((k) => k !== "form");
+          if (first) document.getElementsByName(first)[0]?.focus();
+          return;
+        }
+        sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(res.order));
+        clearCart();
+        router.push("/order-confirmed");
+      } catch {
+        setErrors({ form: "Something went wrong. Please check your connection and try again." });
+      }
+    });
+  };
+
+  const field = (name: Field, label: string, props: InputHTMLAttributes<HTMLInputElement> = {}, optional = false) => (
+    <div>
+      <label htmlFor={`co-${name}`} className={fieldLabel}>
+        {label}
+        {optional && <span className="font-normal text-ink-muted"> (optional)</span>}
+      </label>
+      <input
+        id={`co-${name}`}
+        name={name}
+        required={!optional}
+        aria-invalid={errors[name] ? true : undefined}
+        aria-describedby={errors[name] ? `co-${name}-err` : undefined}
+        onInput={() => errors[name] && setErrors((e) => ({ ...e, [name]: undefined }))}
+        className={fieldInput}
+        {...props}
+      />
+      {errors[name] && (
+        <p id={`co-${name}-err`} className="mt-1 text-sm font-medium text-red-700">
+          {errors[name]}
+        </p>
+      )}
+    </div>
+  );
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
+      <div className="flex flex-col gap-6">
+        <fieldset className="rounded-2xl border border-cream-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+          <legend className="sr-only">Contact details</legend>
+          <h2 className="font-serif text-(length:--text-fluid-h3) font-bold text-forest-900">Contact Details</h2>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">{field("name", "Full name", { autoComplete: "name" })}</div>
+            {field("phone", "Mobile number", {
+              type: "tel",
+              inputMode: "numeric",
+              autoComplete: "tel-national",
+              maxLength: 14,
+              placeholder: "10-digit mobile number",
+            })}
+            {field("email", "Email", { type: "email", autoComplete: "email" }, true)}
+          </div>
+        </fieldset>
+
+        <fieldset className="rounded-2xl border border-cream-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+          <legend className="sr-only">Delivery address</legend>
+          <h2 className="font-serif text-(length:--text-fluid-h3) font-bold text-forest-900">Delivery Address</h2>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              {field("address", "House no., street, area", { autoComplete: "street-address" })}
+            </div>
+            <div className="sm:col-span-2">{field("landmark", "Landmark", {}, true)}</div>
+            {field("city", "City / Town", { autoComplete: "address-level2" })}
+            {field("pincode", "Pincode", {
+              inputMode: "numeric",
+              autoComplete: "postal-code",
+              maxLength: 6,
+              pattern: "[0-9]{6}",
+            })}
+            <div className="sm:col-span-2">
+              <label htmlFor="co-state" className={fieldLabel}>
+                State
+              </label>
+              <select
+                id="co-state"
+                name="state"
+                required
+                defaultValue=""
+                autoComplete="address-level1"
+                aria-invalid={errors.state ? true : undefined}
+                aria-describedby={errors.state ? "co-state-err" : undefined}
+                onChange={() => errors.state && setErrors((e) => ({ ...e, state: undefined }))}
+                className={fieldInput}
+              >
+                <option value="" disabled>
+                  Select your state
+                </option>
+                {INDIAN_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              {errors.state && (
+                <p id="co-state-err" className="mt-1 text-sm font-medium text-red-700">
+                  {errors.state}
+                </p>
+              )}
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="co-notes" className={fieldLabel}>
+                Order notes <span className="font-normal text-ink-muted">(optional)</span>
+              </label>
+              <textarea
+                id="co-notes"
+                name="notes"
+                rows={3}
+                maxLength={500}
+                placeholder="Anything we should know about the delivery"
+                className={`${fieldInput} min-h-24 resize-y`}
+              />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="rounded-2xl border border-cream-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
+          <legend className="sr-only">Payment</legend>
+          <h2 className="font-serif text-(length:--text-fluid-h3) font-bold text-forest-900">Payment</h2>
+          <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border-2 border-forest-800 bg-cream-50 p-4">
+            <input type="radio" name="payment" value="COD" defaultChecked className="mt-1 h-5 w-5 accent-forest-800" />
+            <span>
+              <span className="flex items-center gap-2 font-semibold text-forest-900">
+                <WalletIcon className="h-5 w-5" /> Cash on Delivery
+              </span>
+              <span className="mt-0.5 block text-[0.95rem] text-ink-muted">
+                Pay by cash or UPI when your order arrives. No advance payment needed.
+              </span>
+            </span>
+          </label>
+        </fieldset>
+      </div>
+
+      <aside aria-labelledby="summary-title" className="lg:sticky lg:top-[calc(clamp(72px,6vw,104px)+1.5rem)]">
+        <div className="rounded-2xl border border-cream-200 bg-cream-100 p-5 sm:p-6 lg:p-7">
+          <h2 id="summary-title" className="font-serif text-(length:--text-fluid-h3) font-bold text-forest-900">
+            Order Summary <span className="font-sans text-base font-medium text-ink-muted">({count} {count === 1 ? "item" : "items"})</span>
+          </h2>
+          <ul className="mt-4 divide-y divide-cream-200">
+            {lines.map(({ product: p, qty, total }) => (
+              <li key={p.slug} className="flex gap-3 py-3">
+                <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-cream-200 bg-white">
+                  <Image src={p.image} alt="" fill sizes="64px" className="object-cover" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex justify-between gap-2">
+                    <p className="font-semibold leading-snug text-forest-900">
+                      {p.name}
+                      <span className="block text-sm font-medium text-ink-muted">{p.sizeLabel}</span>
+                    </p>
+                    <span className="whitespace-nowrap font-semibold tabular-nums">{formatINR(total)}</span>
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <QtyStepper size="sm" value={qty} onChange={(n) => setQty(p.slug, n)} label={`${p.name} ${p.sizeLabel}`} />
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(p.slug)}
+                      className="min-h-11 px-1 text-sm font-medium text-ink-muted hover:text-red-700 hover:underline"
+                      aria-label={`Remove ${p.name} ${p.sizeLabel}`}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-3 flex flex-col gap-1.5 border-t border-cream-200 pt-4">
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">Subtotal</dt>
+              <dd className="font-semibold tabular-nums">{formatINR(subtotal)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">Shipping</dt>
+              <dd className="font-semibold text-forest-700">Free</dd>
+            </div>
+            <div className="mt-1 flex justify-between border-t border-cream-200 pt-2 text-lg">
+              <dt className="font-semibold text-forest-900">Total</dt>
+              <dd className="font-bold tabular-nums text-forest-900">{formatINR(subtotal)}</dd>
+            </div>
+          </dl>
+
+          {errors.form && (
+            <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
+              {errors.form}
+            </p>
+          )}
+
+          <button type="submit" disabled={pending} className={`${btnGold} mt-5 w-full lg:min-h-14`}>
+            {pending ? "Placing Order..." : `Place Order · ${formatINR(subtotal)}`}
+          </button>
+          <ul className="mt-4 flex flex-col gap-2 text-sm text-ink-muted">
+            <li className="flex items-center gap-2">
+              <TruckIcon className="h-4 w-4 shrink-0 text-forest-700" /> Free shipping across India
+            </li>
+            <li className="flex items-center gap-2">
+              <ShieldIcon className="h-4 w-4 shrink-0 text-forest-700" /> Your details are only used to deliver your order
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </form>
+  );
+}
