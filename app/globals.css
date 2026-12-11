@@ -64,6 +64,11 @@ video {
   display: block;
 }
 
+/* Browsers give fieldsets min-width: min-content, which lets wide content push them off small screens */
+fieldset {
+  min-width: 0;
+}
+
 /* One container for navbar + every section (WIDESCREEN_MARGINS_GUIDELINES.md) */
 .container-main {
   width: min(92%, 1440px);
@@ -90,6 +95,25 @@ video {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* thin, low-contrast scrollbar for dark panels (admin sidebar) */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+.thin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.18);
+  border-radius: 999px;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 0.32);
 }
 
 /* FAQ: native <details>, hide default marker */

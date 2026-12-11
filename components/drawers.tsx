@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
-import { formatINR } from "@/lib/products";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
+import { deliveryFee, formatINR, maxQty } from "@/lib/products";
+import { useSiteData } from "./site-data";
 import { BagIcon, CloseIcon, HeartIcon, TruckIcon, WalletIcon } from "./icons";
 import { QtyStepper } from "./product-controls";
 import { useDrawer, useStore } from "./store";
@@ -107,6 +108,8 @@ function Thumb({ src, href, onClose }: { src: string; href: string; onClose: () 
 function CartDrawer() {
   const { drawer, close } = useDrawer();
   const { lines, count, subtotal, setQty, removeFromCart } = useStore();
+  const { delivery } = useSiteData().settings;
+  const fee = deliveryFee(delivery, subtotal);
 
   return (
     <Drawer
@@ -124,11 +127,11 @@ function CartDrawer() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-ink-muted">Shipping</dt>
-                <dd className="font-semibold text-forest-700">Free</dd>
+                <dd className={`font-semibold tabular-nums ${fee === 0 ? "text-forest-700" : ""}`}>{fee === 0 ? "Free" : formatINR(fee)}</dd>
               </div>
               <div className="mt-1 flex justify-between border-t border-cream-200 pt-2 text-lg">
                 <dt className="font-semibold text-forest-900">Total</dt>
-                <dd className="font-bold tabular-nums text-forest-900">{formatINR(subtotal)}</dd>
+                <dd className="font-bold tabular-nums text-forest-900">{formatINR(subtotal + fee)}</dd>
               </div>
             </dl>
             <Link href="/checkout" onClick={close} className={`${btnGold} mt-4 w-full`}>
@@ -154,7 +157,12 @@ function CartDrawer() {
       ) : (
         <>
           <p className="mt-4 flex items-center gap-2 rounded-xl bg-forest-800/5 px-3 py-2 text-sm font-medium text-forest-800">
-            <TruckIcon className="h-5 w-5 shrink-0" /> Free shipping on this order
+            <TruckIcon className="h-5 w-5 shrink-0" />
+            {fee === 0
+              ? "Free shipping on this order"
+              : delivery.freeAbove > 0
+                ? `Add ${formatINR(delivery.freeAbove - subtotal)} more for free shipping`
+                : `Shipping ${formatINR(fee)} on this order`}
           </p>
           <ul className="divide-y divide-cream-200">
             {lines.map(({ product: p, qty, total }) => {
@@ -172,7 +180,7 @@ function CartDrawer() {
                       <span className="whitespace-nowrap font-bold tabular-nums text-forest-900">{formatINR(total)}</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                      <QtyStepper size="sm" value={qty} onChange={(n) => setQty(p.slug, n)} label={label} />
+                      <QtyStepper size="sm" value={qty} max={maxQty(p)} onChange={(n) => setQty(p.slug, n)} label={label} />
                       <button
                         type="button"
                         onClick={() => removeFromCart(p.slug)}
@@ -276,9 +284,22 @@ function WishlistDrawer() {
 }
 
 export function Drawers() {
+  return (
+    <>
+      <CartDrawer />
+      <WishlistDrawer />
+      {/* reads the path, so it waits inside Suspense; it renders nothing */}
+      <Suspense fallback={null}>
+        <CloseOnNavigate />
+      </Suspense>
+    </>
+  );
+}
+
+/** Closes any drawer when the route changes (e.g. browser back). */
+function CloseOnNavigate() {
   const { close } = useDrawer();
   const pathname = usePathname();
-  // close any drawer when the route changes (e.g. browser back)
   const last = useRef(pathname);
   useEffect(() => {
     if (last.current !== pathname) {
@@ -286,11 +307,5 @@ export function Drawers() {
       close();
     }
   }, [pathname, close]);
-
-  return (
-    <>
-      <CartDrawer />
-      <WishlistDrawer />
-    </>
-  );
+  return null;
 }

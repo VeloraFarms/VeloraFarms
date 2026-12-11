@@ -1,36 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BanIcon, LeafIcon, SproutIcon, TruckIcon, WalletIcon } from "./icons";
-
-// Phones see these one at a time, in this order (most useful first).
-const MESSAGES = [
-  { icon: TruckIcon, label: "Free Shipping on All Orders" },
-  { icon: WalletIcon, label: "COD Available" },
-  { icon: LeafIcon, label: "100% Natural" },
-  { icon: BanIcon, label: "No Additives" },
-  { icon: SproutIcon, label: "Traditional Bilona" },
-];
-
-// Laptop+ shows everything in one row, in the original order.
-const ROW_ORDER = [2, 3, 4, 0, 1];
+import type { ContentSettings } from "@/lib/types";
+import { ICONS } from "./icon-map";
 
 const INTERVAL = 3500;
 
-export function AnnouncementBar() {
+/** Messages come from Admin > Site Settings, in the order set there (phones see them one at a time). */
+export function AnnouncementBar({ items }: { items: ContentSettings["announcements"] }) {
+  const MESSAGES = items.map((m) => ({ icon: ICONS[m.icon], label: m.text }));
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || MESSAGES.length < 2) return;
     const mq = window.matchMedia("(min-width: 1024px)");
     const id = window.setInterval(() => {
       if (mq.matches || document.hidden) return; // row layout, or tab not visible
       setIndex((i) => (i + 1) % MESSAGES.length);
     }, INTERVAL);
     return () => window.clearInterval(id);
-  }, [paused]);
+  }, [paused, MESSAGES.length]);
 
+  if (MESSAGES.length === 0) return null;
   const prev = (index - 1 + MESSAGES.length) % MESSAGES.length;
   const text = "text-[clamp(0.8rem,0.75rem+0.15vw,0.95rem)] font-medium 3xl:font-semibold";
 
@@ -72,8 +64,7 @@ export function AnnouncementBar() {
 
       {/* laptop+: all messages in one centred row */}
       <div aria-hidden="true" className={`container-main hidden items-center justify-center gap-x-10 py-2 lg:flex ${text}`}>
-        {ROW_ORDER.map((i) => {
-          const { icon: I, label } = MESSAGES[i];
+        {MESSAGES.map(({ icon: I, label }) => {
           return (
             <span key={label} className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
               <I className="h-4 w-4 text-gold-300" />

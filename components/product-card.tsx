@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { discountPct, formatINR, type Product } from "@/lib/products";
+import { discountPct, formatINR, fullName as nameOf, type Product } from "@/lib/products";
 import { ProductActions, WishlistButton } from "./product-controls";
 import { Price } from "./ui";
 
@@ -21,7 +21,9 @@ export function ProductCard({
 }) {
   const H = headingLevel;
   const href = `/products/${p.slug}`;
-  const fullName = `${p.name} ${p.sizeLabel}`;
+  const fullName = nameOf(p);
+  const soldOut = p.stock <= 0;
+  const fewLeft = !soldOut && p.stock <= p.lowStockAt;
   const off = discountPct(p);
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-cream-200 bg-white shadow-sm transition-shadow [@media(hover:hover)]:hover:shadow-lg">
@@ -36,7 +38,11 @@ export function ProductCard({
             className="object-cover object-center transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-105"
           />
         </Link>
-        {off > 0 && (
+        {soldOut ? (
+          <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-ink px-2.5 py-1 text-[clamp(0.7rem,0.66rem+0.2vw,0.85rem)] font-bold leading-none text-cream-50 sm:left-3 sm:top-3">
+            Sold Out
+          </span>
+        ) : off > 0 && (
           <span className="pointer-events-none absolute left-2 top-2 hidden rounded-full sm:block bg-forest-800 px-2.5 py-1 text-[clamp(0.7rem,0.66rem+0.2vw,0.85rem)] font-bold leading-none text-cream-50 sm:left-3 sm:top-3">
             {off}% OFF
           </span>
@@ -60,8 +66,11 @@ export function ProductCard({
               </s>
             )}
           </p>
+          {fewLeft && (
+            <p className="mt-1 text-[clamp(0.75rem,0.72rem+0.15vw,0.9rem)] font-semibold text-red-700">Only {p.stock} left</p>
+          )}
         </div>
-        <ProductActions slug={p.slug} name={fullName} />
+        <ProductActions product={p} />
       </div>
     </article>
   );

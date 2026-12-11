@@ -1,0 +1,470 @@
+// Words and pictures for every storefront page, edited in Admin > Pages.
+// The defaults are the site's original copy, so an empty database shows the
+// site exactly as designed. `cleanPage` turns whatever is stored (or sent by
+// the admin form) into well-formed content: unknown keys are dropped, text is
+// trimmed and capped, links and image URLs are checked.
+import { shippingText } from "./products";
+import { ICON_KEYS, phoneHref } from "./settings";
+import type { HomeSectionKey, PageContent, PageKey, SiteSettings } from "./types";
+
+/* ------------------------------------------------------------------ defaults */
+
+export const HOME_SECTIONS: { key: HomeSectionKey; label: string }[] = [
+  { key: "products", label: "Products" },
+  { key: "bilona", label: "Art of Bilona" },
+  { key: "process", label: "5-step process" },
+  { key: "benefits", label: "Benefits" },
+  { key: "farm", label: "Our farm" },
+  { key: "testimonials", label: "Testimonials" },
+  { key: "faq", label: "FAQs" },
+  { key: "cta", label: "Closing banner" },
+];
+
+export const DEFAULT_PAGES: PageContent = {
+  home: {
+    hero: {
+      eyebrow: "Farm Fresh · Traditional · Nutritious",
+      title: "Pure Ghee,\nThe Traditional Way",
+      text: "Handcrafted A2 Bilona Cow & Buffalo Ghee from our own farm, made using age-old traditions for unmatched purity, aroma and nutrition.",
+      primary: { label: "Shop Ghee", href: "/shop" },
+      secondary: { label: "Our Farm", href: "#our-farm" },
+      imageDesktop: "/images/hero-desktop.png",
+      imageMobile: "/images/hero-mobile.png",
+      imageAlt: "Jar of Velora Farms ghee on a wooden stump with a bowl of white butter, cows grazing on a green farm at sunrise",
+    },
+    order: HOME_SECTIONS.map((s) => s.key),
+    products: {
+      show: true,
+      eyebrow: "Our Collection",
+      title: "Our Ghee Range",
+      sub: "Pure, nutritious and traditionally made ghee for a healthier lifestyle.",
+      button: { label: "View All Products", href: "/shop" },
+      limit: 8,
+    },
+    bilona: {
+      show: true,
+      eyebrow: "Our Tradition",
+      title: "The Art of Bilona",
+      text: "A time-honoured method passed down through generations. We culture fresh milk into curd, hand-churn it to extract butter, and then slowly heat it to make pure, aromatic ghee with its natural flavour and golden richness.",
+      image: "/images/bilona-churning.png",
+      imageAlt: "Hands with red bangles pulling a rope to churn curd in a clay pot with a wooden bilona",
+      points: [
+        { icon: "bowl", title: "Made from curd, not cream", text: "Whole milk is first set into curd, the traditional way." },
+        { icon: "churn", title: "Hand-churned with a wooden bilona", text: "The curd is churned slowly to separate fresh makkhan." },
+        { icon: "flame", title: "Slow-cooked on a low flame", text: "Butter is gently heated for a rich aroma and golden colour." },
+      ],
+    },
+    process: {
+      show: true,
+      eyebrow: "The Bilona Process",
+      title: "Our 5-Step Traditional Method",
+      steps: [
+        { icon: "milk", title: "Fresh A2 Milk", text: "Sourced from our indigenous cows and buffaloes." },
+        { icon: "bowl", title: "Natural Curd", text: "Milk is set into curd using a natural process." },
+        { icon: "churn", title: "Hand-Churning", text: "Curd is churned using the traditional Bilona method to extract butter." },
+        { icon: "flame", title: "Slow Heating", text: "The butter is gently heated on a low flame." },
+        { icon: "jar", title: "Pure Ghee", text: "Golden, aromatic and chemical-free ghee with a rich taste." },
+      ],
+    },
+    benefits: {
+      show: true,
+      eyebrow: "Why Velora Farms Ghee?",
+      title: "More Than Just Ghee",
+      items: [
+        { icon: "shield", label: "Supports Digestion" },
+        { icon: "heart", label: "Source of Healthy Fats" },
+        { icon: "bolt", label: "Boosts Immunity" },
+        { icon: "brain", label: "Good for Brain Health" },
+        { icon: "sprout", label: "Everyday Cooking" },
+        { icon: "lotus", label: "Traditional Nourishment" },
+      ],
+    },
+    farm: {
+      show: true,
+      eyebrow: "Our Farm",
+      title: "From Our Farm to Your Family",
+      text: "Velora Farms is a family-owned farm in Kemthal, Aligarh, where we raise indigenous cows and buffaloes with care, feed them naturally and follow traditional practices to bring you pure, authentic ghee.",
+      image: "/images/farm-cows.png",
+      imageAlt: "Indigenous Gir cow with her calf on green grass in front of the brick cattle shed at Velora Farms",
+      facts: [
+        { icon: "cow", title: "Desi Cows & Buffaloes", text: "Indigenous breeds, raised with care" },
+        { icon: "pin", title: "Kemthal, Aligarh", text: "Our own family-owned farm" },
+        { icon: "sprout", title: "Natural Feed", text: "Fed naturally, the traditional way" },
+      ],
+      button: { label: "Know Our Farm", href: "/about" },
+    },
+    testimonials: { show: true, eyebrow: "Testimonials", title: "What Our Customers Say" },
+    faq: {
+      show: true,
+      eyebrow: "FAQs",
+      title: "Got Questions? We've Got Answers",
+      sub: "Everything you need to know about our Bilona ghee, storage and delivery.",
+      image: "/images/ghee-pour.png",
+      imageAlt: "Wooden spoon pouring golden ghee into a wooden bowl",
+    },
+    cta: {
+      show: true,
+      eyebrow: "Bring Home",
+      title: "The Goodness",
+      text: "Experience the purity of traditionally made A2 Cow & Buffalo Ghee from Velora Farms.",
+      button: { label: "Shop Now", href: "/shop" },
+      imageDesktop: "/images/cta-desktop.png",
+      imageMobile: "/images/cta-mobile.png",
+      imageAlt: "Jar of Velora Farms ghee with a bowl of white butter on a wooden table, green farm in the background",
+    },
+  },
+
+  about: {
+    hero: {
+      eyebrow: "Our Story",
+      title: "From Our Farm to Your Family",
+      text: "Velora Farms is a family-owned farm in Kemthal, Aligarh. We raise indigenous cows and buffaloes with care, feed them naturally and make our ghee the way it has been made in Indian homes for generations: slowly, by hand, with nothing added.",
+      location: "Kemthal, Aligarh, Uttar Pradesh",
+      image: "/images/farm-cows.png",
+      imageAlt: "Indigenous Gir cow with her calf on green grass in front of the brick cattle shed at Velora Farms",
+    },
+    values: {
+      show: true,
+      eyebrow: "What We Stand For",
+      title: "Pure Ghee Starts at the Farm",
+      sub: "We look after every step ourselves, from the animals to the jar.",
+      items: [
+        { icon: "cow", title: "Our Own Animals", text: "Indigenous desi cows and buffaloes raised on our farm, so we know where every drop of milk comes from." },
+        { icon: "sprout", title: "Natural Feed", text: "Our animals are fed naturally and cared for the traditional way, with plenty of space and attention." },
+        { icon: "churn", title: "The Bilona Way", text: "Milk is set into curd and hand-churned to get makkhan, never made directly from cream." },
+        { icon: "flask", title: "Lab Tested", text: "Every batch is tested for purity and quality before it is packed in glass jars." },
+      ],
+    },
+    story: {
+      show: true,
+      eyebrow: "Our Tradition",
+      title: "Why We Still Churn by Hand",
+      text: "Most ghee in the market is made by heating cream or malai in big machines. It is quick, but it is not how our grandmothers made ghee.\n\nWe follow the Bilona method. Whole milk is first set into curd, the curd is churned with a wooden bilona to separate fresh makkhan, and the makkhan is slowly heated on a low flame. It takes more time and more milk, and it gives ghee its grainy texture, golden colour and rich aroma.",
+      note: "Made in small batches, with care",
+      image: "/images/bilona-churning.png",
+      imageAlt: "Hands with red bangles pulling a rope to churn curd in a clay pot with a wooden bilona",
+    },
+    process: { show: true, eyebrow: "The Bilona Process", title: "Our 5-Step Traditional Method" },
+    cta: {
+      show: true,
+      title: "Taste the Difference of Real Bilona Ghee",
+      text: "Start with our 500 g trial pack. Free shipping and Cash on Delivery on every order.",
+      primary: { label: "Shop Ghee", href: "/shop" },
+      secondary: { label: "Contact Us", href: "/contact" },
+    },
+  },
+
+  shop: {
+    header: {
+      eyebrow: "Our Collection",
+      title: "Shop Pure Bilona Ghee",
+      sub: "Hand-churned A2 cow ghee and buffalo ghee from our own farm in Kemthal, Aligarh.",
+    },
+    showTrust: true,
+    compare: {
+      show: true,
+      eyebrow: "Which One To Choose",
+      title: "Cow Ghee or Buffalo Ghee?",
+      sub: "Both are made with the same Bilona method on our farm. Here is how they differ.",
+      columns: [
+        {
+          title: "A2 Desi Cow Ghee",
+          points: [
+            "From the A2 milk of indigenous desi cows",
+            "Golden-yellow colour, grainy texture",
+            "Light, nutty aroma",
+            "Great for daily cooking, rotis, dal and rice",
+          ],
+        },
+        {
+          title: "Pure Buffalo Ghee",
+          points: [
+            "From the milk of our own buffaloes",
+            "Whiter colour, thick and creamy",
+            "Rich, full taste with higher fat content",
+            "Loved for sweets, halwa, laddoos and parathas",
+          ],
+        },
+      ],
+    },
+  },
+
+  contact: {
+    header: {
+      eyebrow: "We're Here to Help",
+      title: "Contact Us",
+      sub: "Questions about our ghee, your order or bulk and gifting orders? Call, email or send us a message.",
+    },
+    phoneNote: "For orders and delivery questions",
+    emailNote: "For questions, feedback and bulk orders",
+    addressNote: "Velora Farms",
+    formTitle: "Send Us a Message",
+    faq: { show: true, eyebrow: "FAQs", title: "Common Questions" },
+  },
+
+  policies: {
+    updated: "10 December 2026",
+    shipping: {
+      title: "Shipping Policy",
+      body: `We ship our ghee from our farm in Kemthal, Aligarh to customers across India. This page explains how shipping works.
+
+## Shipping charges
+{shipping}. Delivery charges, if any, are shown in your cart before you place the order.
+
+## Dispatch and delivery time
+- We call to confirm Cash on Delivery orders before dispatch.
+- Orders are usually dispatched within 1 to 2 working days after confirmation.
+- Delivery usually takes 3 to 7 working days, depending on your location.
+- Remote areas, holidays and weather can sometimes cause delays.
+
+## Packaging
+Our ghee is packed in glass jars and wrapped with protective packing to keep it safe in transit. Ghee is naturally solid in cold weather and liquid in warm weather; this change does not affect its quality.
+
+## Damaged or missing parcels
+If your parcel arrives damaged, please take photos or an unboxing video and contact us within 48 hours of delivery. See our [Returns & Refunds policy](/refund-policy) for details.
+
+## Contact
+For any shipping question, call us at {phone} or email {email}.`,
+    },
+    refund: {
+      title: "Returns & Refunds",
+      body: `Ghee is a food product, so for hygiene and safety reasons we cannot accept returns of opened jars. We will always make it right if something goes wrong with your order.
+
+## When we offer a replacement or refund
+- The jar arrived broken, leaking or damaged.
+- You received the wrong product or size.
+- An item from your order is missing.
+- The seal was broken when the parcel arrived.
+
+## How to raise a request
+- Contact us within 48 hours of delivery.
+- Share your order ID and clear photos or an unboxing video of the parcel and the jar.
+- Please keep the jar and packaging until your request is resolved.
+
+## Refunds
+Once your request is approved, we will send a replacement, or refund the amount you paid to your UPI ID or bank account. Refunds are usually processed within 5 to 7 working days of approval.
+
+## Cancellations
+You can cancel your order at any time before it is dispatched by calling or emailing us. Orders that have already been dispatched cannot be cancelled.
+
+## Contact
+Call {phone} or email {email}.`,
+    },
+    privacy: {
+      title: "Privacy Policy",
+      body: `Velora Farms respects your privacy. This policy explains what information we collect when you use this website and how we use it.
+
+## Information we collect
+- **Order details:** your name, mobile number, email (if you give it), delivery address and the products you order.
+- **Messages:** anything you send us by phone, email or the contact form.
+- **Cart and wishlist:** saved only in your own browser so they are there when you come back. We do not see them unless you place an order.
+
+## How we use it
+- To confirm, pack and deliver your order and to contact you about it.
+- To answer your questions and resolve any problem with an order.
+- To meet legal, tax and accounting requirements.
+
+We do not sell or rent your personal information to anyone.
+
+## Who we share it with
+We share your name, phone number and address with our courier partners only to deliver your order, and with service providers that help us run the business, only as needed.
+
+## Your choices
+You can ask us to see, correct or delete the personal information we hold about you by contacting us. You can clear your saved cart and wishlist at any time by clearing your browser data.
+
+## Contact
+For any privacy question, email {email} or call {phone}.`,
+    },
+    terms: {
+      title: "Terms & Conditions",
+      body: `These terms apply when you use this website or buy from Velora Farms, Kemthal, Aligarh, Uttar Pradesh, India. By placing an order you agree to them.
+
+## Products
+Our ghee is a natural product made in small batches, so colour, texture and aroma can vary slightly between batches and seasons. Product photos are for illustration.
+
+## Prices and payment
+- All prices are in Indian Rupees (₹) and include all taxes.
+- {shipping}.
+- We currently accept Cash on Delivery. You can pay the delivery partner by cash or UPI.
+- We may change prices at any time, but the price shown when you place your order is the price you pay.
+
+## Orders
+An order is confirmed once we call or message you to confirm it. We may cancel an order if the address is not serviceable, the product is out of stock, or we cannot reach you to confirm it.
+
+## Shipping, returns and privacy
+Please read our [Shipping Policy](/shipping-policy), [Returns & Refunds](/refund-policy) and [Privacy Policy](/privacy-policy), which are part of these terms.
+
+## Health information
+Information on this website is general and is not medical advice. If you have a health condition or dietary restriction, please speak to your doctor.
+
+## Governing law
+These terms are governed by the laws of India. Any dispute is subject to the courts of Aligarh, Uttar Pradesh.
+
+## Contact
+Call {phone} or email {email}.`,
+    },
+  },
+};
+
+/** Where each policy lives on the site. */
+export const POLICY_PATHS = {
+  shipping: "/shipping-policy",
+  refund: "/refund-policy",
+  privacy: "/privacy-policy",
+  terms: "/terms",
+} as const;
+
+/* ------------------------------------------------------------------ cleaning */
+
+type Spec =
+  | { t: "str"; max: number }
+  | { t: "bool" }
+  | { t: "int"; min: number; max: number }
+  | { t: "img" }
+  | { t: "href" }
+  | { t: "icon" }
+  | { t: "order" }
+  | { t: "list"; of: Spec; max: number }
+  | { t: "obj"; of: Record<string, Spec> };
+
+const str = (max: number): Spec => ({ t: "str", max });
+const bool: Spec = { t: "bool" };
+const img: Spec = { t: "img" };
+const href: Spec = { t: "href" };
+const icon: Spec = { t: "icon" };
+const obj = (of: Record<string, Spec>): Spec => ({ t: "obj", of });
+const list = (of: Spec, max: number): Spec => ({ t: "list", of, max });
+
+const cta = obj({ label: str(40), href });
+const iconItem = obj({ icon, title: str(80), text: str(300) });
+const T = str(120); // titles
+const E = str(60); // eyebrows
+const P = str(800); // paragraphs
+const ALT = str(200);
+
+const SPECS: Record<PageKey, Spec> = {
+  home: obj({
+    hero: obj({ eyebrow: E, title: T, text: P, primary: cta, secondary: cta, imageDesktop: img, imageMobile: img, imageAlt: ALT }),
+    order: { t: "order" },
+    products: obj({ show: bool, eyebrow: E, title: T, sub: P, button: cta, limit: { t: "int", min: 1, max: 12 } }),
+    bilona: obj({ show: bool, eyebrow: E, title: T, text: P, image: img, imageAlt: ALT, points: list(iconItem, 6) }),
+    process: obj({ show: bool, eyebrow: E, title: T, steps: list(iconItem, 6) }),
+    benefits: obj({ show: bool, eyebrow: E, title: T, items: list(obj({ icon, label: str(60) }), 12) }),
+    farm: obj({ show: bool, eyebrow: E, title: T, text: P, image: img, imageAlt: ALT, facts: list(iconItem, 6), button: cta }),
+    testimonials: obj({ show: bool, eyebrow: E, title: T }),
+    faq: obj({ show: bool, eyebrow: E, title: T, sub: P, image: img, imageAlt: ALT }),
+    cta: obj({ show: bool, eyebrow: E, title: T, text: P, button: cta, imageDesktop: img, imageMobile: img, imageAlt: ALT }),
+  }),
+  about: obj({
+    hero: obj({ eyebrow: E, title: T, text: str(1200), location: str(120), image: img, imageAlt: ALT }),
+    values: obj({ show: bool, eyebrow: E, title: T, sub: P, items: list(iconItem, 8) }),
+    story: obj({ show: bool, eyebrow: E, title: T, text: str(3000), note: str(120), image: img, imageAlt: ALT }),
+    process: obj({ show: bool, eyebrow: E, title: T }),
+    cta: obj({ show: bool, title: T, text: P, primary: cta, secondary: cta }),
+  }),
+  shop: obj({
+    header: obj({ eyebrow: E, title: T, sub: P }),
+    showTrust: bool,
+    compare: obj({ show: bool, eyebrow: E, title: T, sub: P, columns: list(obj({ title: T, points: list(str(160), 10) }), 3) }),
+  }),
+  contact: obj({
+    header: obj({ eyebrow: E, title: T, sub: P }),
+    phoneNote: str(120),
+    emailNote: str(120),
+    addressNote: str(120),
+    formTitle: T,
+    faq: obj({ show: bool, eyebrow: E, title: T }),
+  }),
+  policies: obj({
+    updated: str(40),
+    shipping: obj({ title: T, body: str(20000) }),
+    refund: obj({ title: T, body: str(20000) }),
+    privacy: obj({ title: T, body: str(20000) }),
+    terms: obj({ title: T, body: str(20000) }),
+  }),
+};
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** Images: our own /images files or photos uploaded to ImageKit. */
+export const isPageImage = (s: string) =>
+  /^\/images\/[\w\-./]+$/.test(s) || /^https:\/\/ik\.imagekit\.io\/[^\s"'<>]+$/.test(s);
+/** Links: a page on the site, a section (#id), a phone or email, or an https address. */
+export const isPageHref = (s: string) =>
+  /^\/[^\s]*$/.test(s) || /^#[\w-]+$/.test(s) || /^https:\/\/[^\s]+$/.test(s) || /^(tel|mailto):[^\s]+$/.test(s);
+
+/** An empty value of a spec, used for list items with missing fields. */
+function blank(spec: Spec): unknown {
+  switch (spec.t) {
+    case "str":
+    case "img":
+    case "href":
+      return "";
+    case "bool":
+      return false;
+    case "int":
+      return spec.min;
+    case "icon":
+      return "leaf";
+    case "order":
+      return HOME_SECTIONS.map((s) => s.key);
+    case "list":
+      return [];
+    case "obj":
+      return Object.fromEntries(Object.entries(spec.of).map(([k, s]) => [k, blank(s)]));
+  }
+}
+
+function clean(spec: Spec, v: unknown, d: unknown): unknown {
+  switch (spec.t) {
+    case "str":
+      return typeof v === "string" ? v.replace(/\r\n/g, "\n").trim().slice(0, spec.max) : d;
+    case "bool":
+      return typeof v === "boolean" ? v : d;
+    case "int": {
+      const n = Math.round(Number(v));
+      return Number.isFinite(n) ? Math.min(spec.max, Math.max(spec.min, n)) : d;
+    }
+    case "img":
+      // an empty or unknown image falls back to the original picture
+      return typeof v === "string" && isPageImage(v.trim()) ? v.trim() : d;
+    case "href":
+      return typeof v === "string" && isPageHref(v.trim()) ? v.trim() : d;
+    case "icon":
+      return ICON_KEYS.some((k) => k.key === v) ? v : d;
+    case "order": {
+      const keys = HOME_SECTIONS.map((s) => s.key);
+      const given = Array.isArray(v) ? v.filter((k, i): k is HomeSectionKey => keys.includes(k) && v.indexOf(k) === i) : [];
+      return [...given, ...keys.filter((k) => !given.includes(k))];
+    }
+    case "list": {
+      if (!Array.isArray(v)) return d;
+      const empty = blank(spec.of);
+      return v
+        .slice(0, spec.max)
+        .map((x) => clean(spec.of, x, empty))
+        .filter((x) => (typeof x === "string" ? x : isObj(x) && Object.entries(x).some(([k, y]) => k !== "icon" && typeof y === "string" && y)));
+    }
+    case "obj": {
+      const o = isObj(v) ? v : {};
+      const dd = isObj(d) ? d : {};
+      // a field the stored value does not have keeps its default
+      return Object.fromEntries(Object.entries(spec.of).map(([k, s]) => [k, k in o ? clean(s, o[k], dd[k]) : dd[k]]));
+    }
+  }
+}
+
+export function cleanPage<K extends PageKey>(key: K, value: unknown): PageContent[K] {
+  return clean(SPECS[key], value, DEFAULT_PAGES[key]) as PageContent[K];
+}
+
+export const PAGE_KEYS = Object.keys(SPECS) as PageKey[];
+
+/** Values for the {phone} {email} {shipping} {store} placeholders in policy text. */
+export const richVars = ({ store, delivery }: Pick<SiteSettings, "store" | "delivery">) => ({
+  phone: store.phone,
+  phoneHref: phoneHref(store.phone),
+  email: store.email,
+  shipping: shippingText(delivery),
+  store: store.name,
+});

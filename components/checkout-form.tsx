@@ -3,10 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent, type InputHTMLAttributes } from "react";
-import { placeOrder, type CheckoutInput } from "@/app/checkout/actions";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type InputHTMLAttributes } from "react";
+import { applyCoupon, placeOrder, type CheckoutInput } from "@/app/(store)/checkout/actions";
 import { INDIAN_STATES } from "@/lib/content";
-import { formatINR } from "@/lib/products";
+import { deliveryFee, formatINR, maxQty, shippingText } from "@/lib/products";
+import type { CheckoutCoupon } from "@/lib/types";
+import { CouponBox } from "./coupon-box";
+import { useSiteData } from "./site-data";
 import { BagIcon, ShieldIcon, TruckIcon, WalletIcon } from "./icons";
 import { QtyStepper } from "./product-controls";
 import { useHydrated, useStore } from "./store";
@@ -15,14 +18,42 @@ import { btnGold, fieldInput, fieldLabel } from "./ui";
 export const LAST_ORDER_KEY = "velora-last-order";
 
 type Errors = Partial<Record<keyof CheckoutInput | "form", string>>;
-type Field = Exclude<keyof CheckoutInput, "items">;
+type Field = Exclude<keyof CheckoutInput, "items" | "coupon">;
+export type CheckoutPrefill = Partial<Record<Field, string>>;
+type Applied = { code: string; discount: number };
 
-export function CheckoutForm() {
+export function CheckoutForm({ prefill = {}, coupons = [] }: { prefill?: CheckoutPrefill; coupons?: CheckoutCoupon[] }) {
   const router = useRouter();
-  const { lines, subtotal, count, setQty, removeFromCart, clearCart } = useStore();
+  const { lines, subtotal, count, soldOut, setQty, removeFromCart, clearCart } = useStore();
+  const { delivery } = useSiteData().settings;
   const [errors, setErrors] = useState<Errors>({});
   const [pending, startTransition] = useTransition();
   const hydrated = useHydrated();
+  const [applied, setApplied] = useState<Applied | null>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+
+  // The cart changed: check the applied coupon again (it may no longer qualify).
+  const checkedFor = useRef(subtotal);
+  useEffect(() => {
+    if (!applied || checkedFor.current === subtotal) return;
+    checkedFor.current = subtotal;
+    let live = true;
+    applyCoupon(applied.code, lines.map((l) => ({ slug: l.product.slug, qty: l.qty }))).then((res) => {
+      if (!live) return;
+      if (res.ok) setApplied({ code: res.code, discount: res.discount });
+      else {
+        setApplied(null);
+        setCouponMsg(res.error);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [subtotal, applied, lines]);
+
+  const discount = applied?.discount ?? 0;
+  const fee = deliveryFee(delivery, subtotal - discount);
+  const total = subtotal - discount + fee;
 
   // the saved cart only exists in the browser: don't flash "empty" before it loads
   if (!hydrated) {
@@ -58,6 +89,7 @@ export function CheckoutForm() {
       state: get("state"),
       pincode: get("pincode"),
       notes: get("notes"),
+      coupon: applied?.code ?? "",
       items: lines.map((l) => ({ slug: l.product.slug, qty: l.qty })),
     };
     startTransition(async () => {
@@ -91,6 +123,7 @@ export function CheckoutForm() {
         aria-invalid={errors[name] ? true : undefined}
         aria-describedby={errors[name] ? `co-${name}-err` : undefined}
         onInput={() => errors[name] && setErrors((e) => ({ ...e, [name]: undefined }))}
+        defaultValue={prefill[name]}
         className={fieldInput}
         {...props}
       />
@@ -103,7 +136,7 @@ export function CheckoutForm() {
   );
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
+    <form onSubmit={onSubmit} noValidate className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
       <div className="flex flex-col gap-6">
         <fieldset className="rounded-2xl border border-cream-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <legend className="sr-only">Contact details</legend>
@@ -144,7 +177,7 @@ export function CheckoutForm() {
                 id="co-state"
                 name="state"
                 required
-                defaultValue=""
+                defaultValue={prefill.state && INDIAN_STATES.includes(prefill.state) ? prefill.state : ""}
                 autoComplete="address-level1"
                 aria-invalid={errors.state ? true : undefined}
                 aria-describedby={errors.state ? "co-state-err" : undefined}
@@ -219,7 +252,7 @@ export function CheckoutForm() {
                     <span className="whitespace-nowrap font-semibold tabular-nums">{formatINR(total)}</span>
                   </div>
                   <div className="mt-1.5 flex items-center justify-between gap-2">
-                    <QtyStepper size="sm" value={qty} onChange={(n) => setQty(p.slug, n)} label={`${p.name} ${p.sizeLabel}`} />
+                    <QtyStepper size="sm" value={qty} max={maxQty(p)} onChange={(n) => setQty(p.slug, n)} label={`${p.name} ${p.sizeLabel}`} />
                     <button
                       type="button"
                       onClick={() => removeFromCart(p.slug)}
@@ -233,18 +266,57 @@ export function CheckoutForm() {
               </li>
             ))}
           </ul>
-          <dl className="mt-3 flex flex-col gap-1.5 border-t border-cream-200 pt-4">
+          {soldOut.length > 0 && (
+            <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+              Sold out and removed from this order: {soldOut.map((p) => `${p.name} ${p.sizeLabel}`).join(", ")}
+            </p>
+          )}
+
+          <CouponBox
+            coupons={coupons}
+            subtotal={subtotal}
+            applied={applied}
+            message={couponMsg}
+            onApply={async (code) => {
+              setCouponMsg("");
+              const res = await applyCoupon(code, lines.map((l) => ({ slug: l.product.slug, qty: l.qty })));
+              if (res.ok) {
+                checkedFor.current = subtotal;
+                setApplied({ code: res.code, discount: res.discount });
+                return true;
+              }
+              setCouponMsg(res.error);
+              return false;
+            }}
+            onRemove={() => {
+              setApplied(null);
+              setCouponMsg("");
+            }}
+          />
+
+          <dl className="mt-4 flex flex-col gap-1.5 border-t border-cream-200 pt-4">
             <div className="flex justify-between">
               <dt className="text-ink-muted">Subtotal</dt>
               <dd className="font-semibold tabular-nums">{formatINR(subtotal)}</dd>
             </div>
+            {discount > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-ink-muted">Coupon {applied?.code}</dt>
+                <dd className="font-semibold tabular-nums text-forest-700">-{formatINR(discount)}</dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-ink-muted">Shipping</dt>
-              <dd className="font-semibold text-forest-700">Free</dd>
+              <dd className={`font-semibold tabular-nums ${fee === 0 ? "text-forest-700" : ""}`}>{fee === 0 ? "Free" : formatINR(fee)}</dd>
             </div>
+            {fee > 0 && delivery.freeAbove > 0 && (
+              <p className="text-sm text-forest-700">
+                Add {formatINR(delivery.freeAbove - (subtotal - discount))} more for free shipping
+              </p>
+            )}
             <div className="mt-1 flex justify-between border-t border-cream-200 pt-2 text-lg">
               <dt className="font-semibold text-forest-900">Total</dt>
-              <dd className="font-bold tabular-nums text-forest-900">{formatINR(subtotal)}</dd>
+              <dd className="font-bold tabular-nums text-forest-900">{formatINR(total)}</dd>
             </div>
           </dl>
 
@@ -255,11 +327,11 @@ export function CheckoutForm() {
           )}
 
           <button type="submit" disabled={pending} className={`${btnGold} mt-5 w-full lg:min-h-14`}>
-            {pending ? "Placing Order..." : `Place Order · ${formatINR(subtotal)}`}
+            {pending ? "Placing Order..." : `Place Order · ${formatINR(total)}`}
           </button>
           <ul className="mt-4 flex flex-col gap-2 text-sm text-ink-muted">
             <li className="flex items-center gap-2">
-              <TruckIcon className="h-4 w-4 shrink-0 text-forest-700" /> Free shipping across India
+              <TruckIcon className="h-4 w-4 shrink-0 text-forest-700" /> {delivery.estimate || shippingText(delivery)}
             </li>
             <li className="flex items-center gap-2">
               <ShieldIcon className="h-4 w-4 shrink-0 text-forest-700" /> Your details are only used to deliver your order

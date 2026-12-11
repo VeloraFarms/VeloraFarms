@@ -1,28 +1,51 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { CONTACT } from "@/lib/content";
+import { useState, useTransition, type FormEvent } from "react";
+import { sendInquiry } from "@/app/(store)/contact/actions";
 import { btnGold, fieldInput, fieldLabel } from "./ui";
 
-// No backend: the form opens the visitor's email app with the message filled in.
-// TODO: switch to a server action / email service if you want messages to arrive without an email app.
+const TOPICS = ["General question", "My order", "Bulk or gifting order", "Feedback"];
+
+/** Contact form: the message is saved for the admin (Admin > Inquiries). */
 export function ContactForm() {
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = e.currentTarget;
     if (!f.reportValidity()) return;
     const fd = new FormData(f);
-    const name = String(fd.get("name") ?? "").trim();
-    const phone = String(fd.get("phone") ?? "").trim();
-    const topic = String(fd.get("topic") ?? "General question");
-    const message = String(fd.get("message") ?? "").trim();
-    const subject = `${topic}: ${name}`;
-    const body = `${message}\n\nName: ${name}${phone ? `\nPhone: ${phone}` : ""}`;
-    window.location.href = `mailto:${CONTACT.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setSent(true);
+    const get = (k: string) => String(fd.get(k) ?? "");
+    setError("");
+    start(async () => {
+      const res = await sendInquiry({
+        name: get("name"),
+        phone: get("phone"),
+        email: get("email"),
+        topic: get("topic"),
+        message: get("message"),
+        website: get("website"),
+      });
+      if (res.ok) {
+        f.reset();
+        setSent(true);
+      } else setError(res.error);
+    });
   };
+
+  if (sent) {
+    return (
+      <div role="status" className="rounded-xl border border-forest-700/30 bg-forest-800/5 px-5 py-6">
+        <p className="text-(length:--text-fluid-lg) font-semibold text-forest-900">Thank you, your message has been sent.</p>
+        <p className="mt-1 text-ink">We will get back to you soon, usually within one working day.</p>
+        <button type="button" onClick={() => setSent(false)} className="mt-3 min-h-11 font-semibold text-forest-700 underline">
+          Send another message
+        </button>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
@@ -30,40 +53,50 @@ export function ContactForm() {
         <label htmlFor="ct-name" className={fieldLabel}>
           Your name
         </label>
-        <input id="ct-name" name="name" required minLength={2} autoComplete="name" className={fieldInput} />
+        <input id="ct-name" name="name" required minLength={2} maxLength={80} autoComplete="name" className={fieldInput} />
       </div>
       <div>
         <label htmlFor="ct-phone" className={fieldLabel}>
-          Mobile number <span className="font-normal text-ink-muted">(optional)</span>
+          Mobile number
         </label>
-        <input id="ct-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel" className={fieldInput} />
+        <input id="ct-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel" maxLength={14} className={fieldInput} />
+      </div>
+      <div className="sm:col-span-2">
+        <label htmlFor="ct-email" className={fieldLabel}>
+          Email <span className="font-normal text-ink-muted">(optional if you gave a mobile number)</span>
+        </label>
+        <input id="ct-email" name="email" type="email" autoComplete="email" maxLength={120} className={fieldInput} />
+      </div>
+      {/* honeypot: hidden from people, bots fill it in */}
+      <div aria-hidden="true" className="hidden">
+        <label htmlFor="ct-website">Website</label>
+        <input id="ct-website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
       <div className="sm:col-span-2">
         <label htmlFor="ct-topic" className={fieldLabel}>
           Topic
         </label>
         <select id="ct-topic" name="topic" className={fieldInput} defaultValue="General question">
-          <option>General question</option>
-          <option>My order</option>
-          <option>Bulk or gifting order</option>
-          <option>Feedback</option>
+          {TOPICS.map((t) => (
+            <option key={t}>{t}</option>
+          ))}
         </select>
       </div>
       <div className="sm:col-span-2">
         <label htmlFor="ct-message" className={fieldLabel}>
           Message
         </label>
-        <textarea id="ct-message" name="message" required minLength={5} rows={5} className={`${fieldInput} min-h-32 resize-y`} />
+        <textarea id="ct-message" name="message" required minLength={5} maxLength={3000} rows={5} className={`${fieldInput} min-h-32 resize-y`} />
       </div>
-      <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center">
-        <button type="submit" className={btnGold}>
-          Send Message
-        </button>
-        <p aria-live="polite" className="text-sm text-ink-muted">
-          {sent
-            ? `Your email app should open now. If it doesn't, write to us at ${CONTACT.email}.`
-            : "This opens your email app with your message ready to send."}
+      {error && (
+        <p role="alert" className="text-sm font-medium text-red-700 sm:col-span-2">
+          {error}
         </p>
+      )}
+      <div className="sm:col-span-2">
+        <button type="submit" disabled={pending} className={btnGold}>
+          {pending ? "Sending..." : "Send Message"}
+        </button>
       </div>
     </form>
   );

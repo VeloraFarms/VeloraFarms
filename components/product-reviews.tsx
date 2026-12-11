@@ -1,13 +1,33 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import type { PublicReview } from "@/lib/types";
 import { StarIcon } from "./icons";
 import { btnForest } from "./ui";
 
-// TODO: reviews need customer accounts + a database. Until then this shows the honest
-// empty state (no made-up reviews or ratings) and a "Login to Write a Review" entry point.
-export function ProductReviews({ productName }: { productName: string }) {
-  const reviews: { stars: number }[] = []; // replace with real, verified reviews
+function Stars({ value, className = "h-5 w-5" }: { value: number; className?: string }) {
+  return (
+    <span className="flex gap-0.5" role="img" aria-label={`${value} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <StarIcon key={n} className={`${className} ${n <= Math.round(value) ? "text-gold-500" : "text-cream-200"}`} />
+      ))}
+    </span>
+  );
+}
+
+const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
+/** Approved reviews for a product, with the rating summary. `children` is the write-a-review box. */
+export function ProductReviews({
+  productName,
+  reviews,
+  children,
+}: {
+  productName: string;
+  reviews: PublicReview[];
+  children: ReactNode;
+}) {
   const count = reviews.length;
-  const avg = count ? reviews.reduce((a, r) => a + r.stars, 0) / count : 0;
+  const avg = count ? reviews.reduce((a, r) => a + r.rating, 0) / count : 0;
 
   return (
     <section aria-labelledby="reviews-title" className="w-full border-t border-cream-200">
@@ -28,11 +48,7 @@ export function ProductReviews({ productName }: { productName: string }) {
               {avg.toFixed(1)}
             </span>
             <div>
-              <div className="flex gap-0.5" aria-label={`${avg.toFixed(1)} out of 5 stars`} role="img">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <StarIcon key={n} className={`h-6 w-6 ${n <= Math.round(avg) ? "text-gold-500" : "text-cream-200"}`} />
-                ))}
-              </div>
+              <Stars value={avg} className="h-6 w-6" />
               <p className="mt-1 text-ink-muted">
                 {count ? `Based on ${count} ${count === 1 ? "review" : "reviews"}` : "No reviews yet"}
               </p>
@@ -41,7 +57,7 @@ export function ProductReviews({ productName }: { productName: string }) {
 
           <ul className="mt-6 flex max-w-md flex-col gap-2" aria-label="Rating breakdown">
             {[5, 4, 3, 2, 1].map((star) => {
-              const n = reviews.filter((r) => r.stars === star).length;
+              const n = reviews.filter((r) => r.rating === star).length;
               const pct = count ? Math.round((n / count) * 100) : 0;
               return (
                 <li key={star} className="flex items-center gap-3 text-[0.95rem] text-ink">
@@ -58,23 +74,49 @@ export function ProductReviews({ productName }: { productName: string }) {
           </ul>
         </div>
 
-        <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-forest-800/25 bg-cream-100/60 px-6 py-12 text-center sm:px-10">
-          <div className="flex gap-1" aria-hidden="true">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <StarIcon key={n} className="h-8 w-8 text-gold-400" />
-            ))}
-          </div>
-          <h3 className="mt-5 max-w-[26ch] text-balance font-serif text-(length:--text-fluid-h3) font-bold leading-snug text-forest-900">
-            Be the first to review {productName}
-          </h3>
-          <p className="mt-2 max-w-[44ch] text-(length:--text-fluid-base) leading-relaxed text-ink-muted">
-            Bought our ghee? Tell other families about its taste, aroma and quality.
-          </p>
-          <Link href="/login" className={`${btnForest} mt-6`}>
-            Login to Write a Review
-          </Link>
+        <div className="flex flex-col gap-6">
+          {children}
+
+          {count === 0 ? (
+            <p className="text-center text-ink-muted">Be the first to review {productName}.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-cream-200 rounded-2xl border border-cream-200 bg-white px-5 sm:px-6">
+              {reviews.map((r) => (
+                <li key={r.id} className="py-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Stars value={r.rating} />
+                    <time dateTime={r.createdAt} className="text-sm text-ink-muted">
+                      {dateFmt.format(new Date(r.createdAt))}
+                    </time>
+                  </div>
+                  {r.title && <p className="mt-2 font-semibold text-forest-900">{r.title}</p>}
+                  <p className="mt-1 max-w-[65ch] leading-relaxed text-ink">{r.body}</p>
+                  <p className="mt-2 text-sm font-medium text-ink-muted">{r.name}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </section>
+  );
+}
+
+/** Shown while the login check for the review box loads. */
+export function ReviewComposerFallback() {
+  return <div aria-busy="true" className="h-40 animate-pulse rounded-2xl bg-cream-100" />;
+}
+
+export function ReviewLoginPrompt({ slug }: { slug: string }) {
+  return (
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-forest-800/25 bg-cream-100/60 px-6 py-10 text-center sm:px-10">
+      <h3 className="max-w-[30ch] text-balance font-serif text-(length:--text-fluid-h3) font-bold leading-snug text-forest-900">
+        Bought our ghee? Share your experience
+      </h3>
+      <p className="mt-2 max-w-[44ch] text-ink-muted">Tell other families about its taste, aroma and quality.</p>
+      <Link href={`/login?next=${encodeURIComponent(`/products/${slug}#reviews-title`)}`} className={`${btnForest} mt-6`}>
+        Login to Write a Review
+      </Link>
+    </div>
   );
 }

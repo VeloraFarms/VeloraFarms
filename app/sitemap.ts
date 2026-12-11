@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
-import { PRODUCTS } from "@/lib/products";
+import { getCatalog } from "@/lib/server/catalog";
 import { SITE_URL } from "@/lib/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { products } = await getCatalog();
   const pages = ["", "/shop", "/about", "/contact", "/shipping-policy", "/refund-policy", "/privacy-policy", "/terms"];
   return [
     ...pages.map((p) => ({ url: `${SITE_URL}${p}` })),
-    ...PRODUCTS.map((p) => ({ url: `${SITE_URL}/products/${p.slug}` })),
+    ...products.map((p) => ({ url: `${SITE_URL}/products/${p.slug}` })),
   ];
 }

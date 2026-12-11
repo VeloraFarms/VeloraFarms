@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { formatINR, type Product } from "@/lib/products";
+import { formatINR, maxQty, type Product } from "@/lib/products";
 import { ExpandIcon } from "./icons";
 import { Lightbox } from "./lightbox";
 import { QtyStepper, WishlistButton } from "./product-controls";
@@ -80,7 +80,8 @@ export function BuyBox({ product: p }: { product: Product }) {
   const { open } = useDrawer();
   const [qty, setQty] = useState(1);
   const label = `${p.name} ${p.sizeLabel}`;
-  const inCart = cart[p.slug] ?? 0;
+  const limit = maxQty(p);
+  const inCart = Math.min(cart[p.slug] ?? 0, limit);
 
   // show the mobile sticky bar only once the main buttons scroll out of view
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -94,7 +95,7 @@ export function BuyBox({ product: p }: { product: Product }) {
   }, []);
 
   const addToBag = () => {
-    addToCart(p.slug, qty);
+    addToCart(p.slug, Math.min(qty, limit - inCart));
     open("cart");
   };
   const buyNow = () => {
@@ -102,11 +103,25 @@ export function BuyBox({ product: p }: { product: Product }) {
     router.push("/checkout");
   };
 
+  if (limit === 0) {
+    return (
+      <div className="mt-7 flex items-center gap-3">
+        <p className="flex min-h-12 flex-1 items-center justify-center rounded-full border-2 border-cream-200 bg-cream-100 px-5 font-semibold text-ink-muted lg:min-h-15">
+          Out of Stock
+        </p>
+        <WishlistButton slug={p.slug} name={label} variant="outline" />
+      </div>
+    );
+  }
+
   return (
     <>
+      {p.stock <= p.lowStockAt && (
+        <p className="mt-6 font-semibold text-red-700">Hurry, only {p.stock} left in stock</p>
+      )}
       <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="text-[clamp(1rem,0.95rem+0.2vw,1.2rem)] font-semibold text-forest-900">Quantity</span>
-        <QtyStepper value={qty} onChange={setQty} label={label} />
+        <QtyStepper value={qty} onChange={setQty} label={label} max={limit} />
         {/* live total for the chosen quantity */}
         <div aria-live="polite" className="ml-auto text-right leading-tight">
           <span className="block text-[clamp(0.8rem,0.76rem+0.2vw,0.95rem)] text-ink-muted">

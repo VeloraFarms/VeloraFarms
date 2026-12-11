@@ -9,7 +9,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { PRODUCTS, getProduct, type Product } from "@/lib/products";
+import { MAX_QTY, maxQty, type Product } from "@/lib/products";
+import { useSiteData } from "./site-data";
 
 /* ---------------------------------------------------------------------------
  * Cart + wishlist, saved in localStorage and synced across tabs.
@@ -17,7 +18,7 @@ import { PRODUCTS, getProduct, type Product } from "@/lib/products";
  * client render both see an empty cart, then the saved one loads.
  * ------------------------------------------------------------------------- */
 
-export const MAX_QTY = 10;
+export { MAX_QTY };
 const KEY = "velora-store-v1";
 
 type State = { cart: Record<string, number>; wishlist: string[] };
@@ -32,10 +33,11 @@ function sanitize(raw: unknown): State {
   const cart: Record<string, number> = {};
   for (const [slug, qty] of Object.entries(r.cart ?? {})) {
     const n = Math.floor(Number(qty));
-    if (getProduct(slug) && n > 0) cart[slug] = Math.min(n, MAX_QTY);
+    if (n > 0) cart[slug] = Math.min(n, MAX_QTY);
   }
+  // Unknown or removed products are dropped when the cart is read (useStore).
   const wishlist = Array.isArray(r.wishlist)
-    ? [...new Set(r.wishlist.filter((s): s is string => typeof s === "string" && !!getProduct(s)))]
+    ? [...new Set(r.wishlist.filter((s): s is string => typeof s === "string"))]
     : [];
   return { cart, wishlist };
 }
@@ -128,23 +130,28 @@ export type CartLine = { product: Product; qty: number; total: number };
 
 export function useStore() {
   const s = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { products } = useSiteData();
   return useMemo(() => {
-    // keep the catalogue order so lines don't jump around
-    const lines: CartLine[] = PRODUCTS.filter((p) => s.cart[p.slug]).map((p) => ({
-      product: p,
-      qty: s.cart[p.slug],
-      total: p.price * s.cart[p.slug],
-    }));
+    const bySlug = new Map(products.map((p) => [p.slug, p]));
+    // keep the catalogue order so lines don't jump around; never more than is in stock
+    const lines: CartLine[] = products
+      .filter((p) => s.cart[p.slug] && maxQty(p) > 0)
+      .map((p) => {
+        const qty = Math.min(s.cart[p.slug], maxQty(p));
+        return { product: p, qty, total: p.price * qty };
+      });
     return {
       cart: s.cart,
       lines,
       count: lines.reduce((a, l) => a + l.qty, 0),
       subtotal: lines.reduce((a, l) => a + l.total, 0),
       wishlist: s.wishlist,
-      wishlistProducts: s.wishlist.map(getProduct).filter((p): p is Product => !!p),
+      wishlistProducts: s.wishlist.map((slug) => bySlug.get(slug)).filter((p): p is Product => !!p),
+      /** cart lines for products that are now sold out (shown so the customer knows) */
+      soldOut: products.filter((p) => s.cart[p.slug] && maxQty(p) === 0),
       ...storeActions,
     };
-  }, [s]);
+  }, [s, products]);
 }
 
 const noopSubscribe = () => () => {};

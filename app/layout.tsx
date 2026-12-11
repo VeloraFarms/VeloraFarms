@@ -1,10 +1,5 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Poppins } from "next/font/google";
-import { Drawers } from "@/components/drawers";
-import { MobileTabBar } from "@/components/mobile-tabbar";
-import { Navbar } from "@/components/navbar";
-import { SiteFooter, TopBar } from "@/components/site-chrome";
-import { StoreProvider } from "@/components/store";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -39,16 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-scroll-behavior="smooth"
       className={`${playfair.variable} ${poppins.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <StoreProvider>
-          <TopBar />
-          <Navbar />
-          <div className="flex flex-1 flex-col">{children}</div>
-          <SiteFooter />
-          <MobileTabBar />
-          <Drawers />
-        </StoreProvider>
-      </body>
+      <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
 }

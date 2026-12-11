@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState } from "react";
-import { CATEGORY_LABEL, PRODUCTS, type Category } from "@/lib/products";
+import { useSiteData } from "./site-data";
 import { SearchIcon } from "./icons";
 import { PRODUCT_GRID, ProductCard } from "./product-card";
 import { SortMenu, type SortOption } from "./sort-menu";
@@ -14,14 +14,16 @@ const SORTS: SortOption<Sort>[] = [
   { value: "price-desc", label: "Price: High to Low" },
 ];
 
-const FILTERS: { value: Category | "all"; label: string }[] = [
-  { value: "all", label: "All Ghee" },
-  { value: "cow", label: CATEGORY_LABEL.cow },
-  { value: "buffalo", label: CATEGORY_LABEL.buffalo },
-];
-
 export function ShopBrowser() {
-  const [cat, setCat] = useState<Category | "all">("all");
+  const { products: PRODUCTS, categories } = useSiteData();
+  // only categories that have something to show
+  const FILTERS = [
+    { value: "all", label: "All Ghee" },
+    ...categories
+      .filter((c) => PRODUCTS.some((p) => p.categoryId === c.id))
+      .map((c) => ({ value: c.id, label: c.name })),
+  ];
+  const [cat, setCat] = useState<string>("all");
   const [sort, setSort] = useState<Sort>("featured");
   const [query, setQuery] = useState("");
   const q = useDeferredValue(query.trim().toLowerCase());
@@ -29,13 +31,13 @@ export function ShopBrowser() {
   const results = useMemo(() => {
     const list = PRODUCTS.filter(
       (p) =>
-        (cat === "all" || p.category === cat) &&
-        (!q || `${p.name} ${p.size} ${CATEGORY_LABEL[p.category]}`.toLowerCase().includes(q)),
+        (cat === "all" || p.categoryId === cat) &&
+        (!q || `${p.name} ${p.size} ${p.categoryName}`.toLowerCase().includes(q)),
     );
     if (sort === "price-asc") return [...list].sort((a, b) => a.price - b.price);
     if (sort === "price-desc") return [...list].sort((a, b) => b.price - a.price);
     return list;
-  }, [cat, sort, q]);
+  }, [PRODUCTS, cat, sort, q]);
 
   const reset = () => {
     setCat("all");

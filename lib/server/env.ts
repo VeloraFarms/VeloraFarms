@@ -1,0 +1,33 @@
+import "server-only";
+
+const read = (name: string) => process.env[name]?.trim() ?? "";
+
+const required = (name: string) => {
+  const v = read(name);
+  if (!v) throw new Error(`Missing environment variable: ${name}`);
+  return v;
+};
+
+export const env = {
+  get supabaseUrl() {
+    return required("NEXT_PUBLIC_SUPABASE_URL");
+  },
+  get supabaseSecretKey() {
+    return required("SUPABASE_SECRET_KEY");
+  },
+  get imagekitPrivateKey() {
+    return required("IMAGEKIT_PRIVATE_KEY");
+  },
+  get imagekitPublicKey() {
+    return required("NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY");
+  },
+  get imagekitUrlEndpoint() {
+    return required("NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT");
+  },
+  /** Signs admin and customer login cookies. At least 32 characters. */
+  get jwtSecret() {
+    const s = required("JWT_SECRET");
+    if (s.length < 32) throw new Error("JWT_SECRET must be at least 32 characters long.");
+    return s;
+  },
+};

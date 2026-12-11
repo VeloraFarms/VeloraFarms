@@ -30,7 +30,7 @@ export function SectionHeading({
 }) {
   return (
     <div className="mx-auto flex max-w-[56rem] flex-col items-center text-center">
-      <Eyebrow>{eyebrow}</Eyebrow>
+      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
       <div className="mt-2 flex items-center gap-3 sm:gap-4">
         <LeafIcon className="hidden h-6 w-6 -scale-x-100 text-forest-600 sm:block" />
         <H id={id} className="text-balance font-serif text-(length:--text-fluid-h2) font-bold leading-tight text-forest-900">
@@ -90,7 +90,7 @@ export function Breadcrumbs({ items, light = false }: { items: Crumb[]; light?: 
               {c.href ? (
                 <Link
                   href={c.href}
-                  className={`-my-2 inline-block py-2 transition-colors ${light ? "hover:text-gold-300" : "hover:text-forest-700"}`}
+                  className={`-my-3 inline-block py-3 transition-colors ${light ? "hover:text-gold-300" : "hover:text-forest-700"}`}
                 >
                   {c.label}
                 </Link>
@@ -120,7 +120,7 @@ export function PageHeader({
   eyebrow?: string;
 }) {
   return (
-    <section className="w-full border-b border-cream-200 bg-cream-100">
+    <section data-section="header" className="w-full border-b border-cream-200 bg-cream-100">
       <div className="container-main py-[clamp(1.75rem,3.5vw,3.5rem)]">
         <Breadcrumbs items={crumbs} />
         {eyebrow && (

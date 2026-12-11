@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Logo } from "./logo";
 import { useDrawer, useStore } from "./store";
-import { CartIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon } from "./icons";
+import { CartIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "./icons";
 import { NAV_LINKS } from "./nav-links";
 
 const iconBtn =
@@ -14,12 +14,28 @@ const iconBtn =
 const badge =
   "absolute right-0.5 top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-bold leading-none";
 
-const isActive = (href: string, pathname: string) =>
-  href === "/" ? pathname === "/" : !href.includes("#") && pathname.startsWith(href);
+const isActive = (href: string, pathname: string | null) =>
+  pathname !== null && (href === "/" ? pathname === "/" : !href.includes("#") && pathname.startsWith(href));
 
+/**
+ * The site header. The current path (for the active link) is read inside
+ * Suspense: on pages rendered per request (e.g. a product page after a cache
+ * refresh) the header first shows without the highlight, then gets it.
+ */
 export function Navbar() {
+  return (
+    <Suspense fallback={<NavbarView pathname={null} />}>
+      <NavbarWithPath />
+    </Suspense>
+  );
+}
+
+function NavbarWithPath() {
+  return <NavbarView pathname={usePathname()} />;
+}
+
+function NavbarView({ pathname }: { pathname: string | null }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const pathname = usePathname();
   const { count, wishlist } = useStore();
   const { open } = useDrawer();
 
@@ -72,8 +88,11 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-0.5 sm:gap-1">
-          <Link href="/shop" aria-label="Search ghee" className={`${iconBtn} hidden sm:inline-flex`}>
+          <Link href="/shop" aria-label="Search ghee" className={`${iconBtn} max-sm:hidden`}>
             <SearchIcon className="h-[22px] w-[22px]" />
+          </Link>
+          <Link href="/account" aria-label="My account" className={`${iconBtn} max-lg:hidden`}>
+            <UserIcon className="h-[22px] w-[22px]" />
           </Link>
           <button
             type="button"

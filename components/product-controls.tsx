@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { CartIcon, HeartIcon, MinusIcon, PlusIcon } from "./icons";
-import { MAX_QTY, useDrawer, useStore } from "./store";
+import { fullName, maxQty, MAX_QTY, type Product } from "@/lib/products";
+import { useDrawer, useStore } from "./store";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500";
 
@@ -11,15 +12,17 @@ export function QtyStepper({
   onChange,
   label,
   min = 1,
+  max = MAX_QTY,
   size = "md",
 }: {
   value: number;
   onChange: (n: number) => void;
   label: string;
   min?: number;
+  max?: number;
   size?: "sm" | "md";
 }) {
-  const btn = `inline-flex ${size === "sm" ? "h-10 w-10" : "h-11 w-11 lg:h-12 lg:w-12"} items-center justify-center rounded-full text-forest-900 transition-colors hover:bg-cream-200 disabled:opacity-40 disabled:hover:bg-transparent ${focusRing}`;
+  const btn = `inline-flex ${size === "sm" ? "h-11 w-11" : "h-11 w-11 lg:h-12 lg:w-12"} items-center justify-center rounded-full text-forest-900 transition-colors hover:bg-cream-200 disabled:opacity-40 disabled:hover:bg-transparent ${focusRing}`;
   return (
     <div
       role="group"
@@ -42,7 +45,7 @@ export function QtyStepper({
         type="button"
         className={btn}
         onClick={() => onChange(value + 1)}
-        disabled={value >= MAX_QTY}
+        disabled={value >= max}
         aria-label={`Increase quantity of ${label}`}
       >
         <PlusIcon className="h-4 w-4" />
@@ -88,18 +91,29 @@ export function WishlistButton({
 }
 
 /** Product card actions: icon-only Add to Cart + Buy Now on one row. */
-export function ProductActions({ slug, name }: { slug: string; name: string }) {
+export function ProductActions({ product }: { product: Product }) {
   const router = useRouter();
   const { cart, addToCart } = useStore();
   const { open } = useDrawer();
-  const qty = cart[slug] ?? 0;
+  const { slug } = product;
+  const name = fullName(product);
+  const qty = Math.min(cart[slug] ?? 0, maxQty(product));
+  const limit = maxQty(product);
+
+  if (limit === 0) {
+    return (
+      <p className="mt-2.5 inline-flex h-11 items-center justify-center rounded-xl border-[1.5px] border-cream-200 bg-cream-100 px-2 text-[clamp(0.875rem,0.82rem+0.2vw,1rem)] font-semibold text-ink-muted sm:rounded-full lg:h-12">
+        Out of Stock
+      </p>
+    );
+  }
 
   return (
     <div className="mt-2.5 flex items-center gap-1.5 sm:gap-2">
       <button
         type="button"
         onClick={() => {
-          addToCart(slug);
+          if (qty < limit) addToCart(slug);
           open("cart");
         }}
         aria-label={`Add ${name} to cart`}

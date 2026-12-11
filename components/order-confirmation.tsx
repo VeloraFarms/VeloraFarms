@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import type { PlacedOrder } from "@/app/checkout/actions";
-import { CONTACT } from "@/lib/content";
+import type { PlacedOrder } from "@/app/(store)/checkout/actions";
 import { formatINR } from "@/lib/products";
+import { phoneHref } from "@/lib/settings";
+import { useSiteData } from "./site-data";
 import { CheckIcon } from "./icons";
 import { LAST_ORDER_KEY } from "./checkout-form";
 import { btnGold, btnOutline } from "./ui";
@@ -28,6 +29,8 @@ function parse(raw: string | null): PlacedOrder | null {
 }
 
 export function OrderConfirmation() {
+  const { store } = useSiteData().settings;
+  const CONTACT = { phone: store.phone, phoneHref: phoneHref(store.phone) };
   // undefined = still on the server / hydrating
   const raw = useSyncExternalStore(noop, readRaw, () => undefined);
   if (raw === undefined) return <div aria-busy="true" className="mx-auto min-h-[50vh] max-w-3xl animate-pulse rounded-2xl bg-cream-100" />;
@@ -87,9 +90,17 @@ export function OrderConfirmation() {
             ))}
           </ul>
           <dl className="mt-2 flex flex-col gap-1 border-t border-cream-200 pt-3">
+            {order.discount > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-ink-muted">Coupon {order.couponCode}</dt>
+                <dd className="font-semibold tabular-nums text-forest-700">-{formatINR(order.discount)}</dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-ink-muted">Shipping</dt>
-              <dd className="font-semibold text-forest-700">Free</dd>
+              <dd className={`font-semibold tabular-nums ${order.deliveryFee ? "" : "text-forest-700"}`}>
+                {order.deliveryFee ? formatINR(order.deliveryFee) : "Free"}
+              </dd>
             </div>
             <div className="flex justify-between text-lg">
               <dt className="font-semibold text-forest-900">Total (Cash on Delivery)</dt>
