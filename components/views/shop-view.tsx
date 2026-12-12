@@ -23,7 +23,7 @@ export function ShopView({ shop, trust }: { shop: ShopContent; trust: ContentSet
       </section>
 
       {shop.showTrust && trust.length > 0 && (
-        <section data-section="trust" aria-label="Why Velora Farms" className="w-full border-y border-cream-200 bg-cream-100">
+        <section data-section="trust" aria-label="Why Farmly Farms" className="w-full border-y border-cream-200 bg-cream-100">
           <ul className="container-main grid grid-cols-2 gap-x-3 gap-y-6 py-8 lg:grid-cols-4">
             {trust.map(({ icon, title, sub }, i) => {
               const I = ICONS[icon];

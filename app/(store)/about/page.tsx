@@ -5,7 +5,7 @@ import { getPage } from "@/lib/server/catalog";
 export const metadata: Metadata = {
   title: "About Us & Our Farm",
   description:
-    "Velora Farms is a family-owned farm in Kemthal, Aligarh, raising indigenous cows and buffaloes and making pure ghee by the traditional Bilona method.",
+    "Farmly Farms is a family-owned farm in Kemthal, Aligarh, raising indigenous cows and buffaloes and making pure ghee by the traditional Bilona method.",
   alternates: { canonical: "/about" },
 };
 

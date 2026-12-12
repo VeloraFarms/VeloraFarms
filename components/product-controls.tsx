@@ -102,14 +102,14 @@ export function ProductActions({ product }: { product: Product }) {
 
   if (limit === 0) {
     return (
-      <p className="mt-2.5 inline-flex h-11 items-center justify-center rounded-xl border-[1.5px] border-cream-200 bg-cream-100 px-2 text-[clamp(0.875rem,0.82rem+0.2vw,1rem)] font-semibold text-ink-muted sm:rounded-full lg:h-12">
+      <p className="mt-2 inline-flex h-11 items-center justify-center rounded-xl border-[1.5px] border-cream-200 bg-cream-100 px-2 text-[clamp(0.875rem,0.82rem+0.2vw,1rem)] font-semibold text-ink-muted sm:rounded-full">
         Out of Stock
       </p>
     );
   }
 
   return (
-    <div className="mt-2.5 flex items-center gap-1.5 sm:gap-2">
+    <div className="mt-2 flex items-center gap-1.5 sm:gap-2">
       <button
         type="button"
         onClick={() => {
@@ -118,7 +118,7 @@ export function ProductActions({ product }: { product: Product }) {
         }}
         aria-label={`Add ${name} to cart`}
         title="Add to cart"
-        className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-forest-800 text-forest-800 sm:rounded-full sm:border-2 transition-colors hover:bg-forest-800 hover:text-cream-50 lg:h-12 lg:w-12 ${focusRing}`}
+        className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-forest-800 text-forest-800 sm:rounded-full sm:border-2 transition-colors hover:bg-forest-800 hover:text-cream-50 ${focusRing}`}
       >
         <CartIcon className="h-5 w-5" />
         {qty > 0 && (
@@ -134,7 +134,7 @@ export function ProductActions({ product }: { product: Product }) {
           router.push("/checkout");
         }}
         aria-label={`Buy ${name} now`}
-        className="inline-flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl bg-gold-400 px-2 text-[clamp(0.875rem,0.82rem+0.2vw,1rem)] font-semibold text-forest-950 sm:rounded-full sm:shadow-sm sm:shadow-gold-600/20 transition-colors hover:bg-gold-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 sm:px-3 lg:h-12"
+        className="inline-flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl bg-gold-400 px-2 text-[clamp(0.875rem,0.82rem+0.2vw,1rem)] font-semibold text-forest-950 sm:rounded-full sm:shadow-sm sm:shadow-gold-600/20 transition-colors hover:bg-gold-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 sm:px-3"
       >
         <span className="truncate">Buy Now</span>
       </button>

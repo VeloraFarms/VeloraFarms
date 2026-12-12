@@ -16,7 +16,7 @@ export function AccountSettings({ name, email, phone }: { name: string; email: s
 function Status({ msg }: { msg: { ok: boolean; text: string } | null }) {
   if (!msg) return null;
   return (
-    <p role={msg.ok ? "status" : "alert"} className={`text-sm font-medium ${msg.ok ? "text-forest-700" : "text-red-700"}`}>
+    <p role={msg.ok ? "status" : "alert"} className={`text-[length:var(--field-hint)] font-medium ${msg.ok ? "text-forest-700" : "text-red-700"}`}>
       {msg.text}
     </p>
   );

@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { SignJWT, jwtVerify } from "jose";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE, CUSTOMER_COOKIE } from "../auth-cookies";
 import { env } from "./env";
@@ -24,6 +25,8 @@ async function sign(payload: Record<string, unknown>, days: number) {
 
 async function verify(token: string | undefined) {
   if (!token) return null;
+  // jwtVerify reads the clock (expiry): keep it at request time, out of the prerender.
+  await io();
   try {
     const { payload } = await jwtVerify(token, key(), { algorithms: ["HS256"] });
     return payload;

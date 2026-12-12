@@ -12,10 +12,13 @@ export type Product = {
   id: string;
   slug: string;
   name: string;
-  /** shown under the name on cards, e.g. "500g (Trial Pack)" */
+  /** shown under the name on cards, e.g. "0.5 L (Trial Pack)" */
   size: string;
-  /** short size for chips / cart, e.g. "500 g" */
+  /** short size for chips / cart, e.g. "0.5 L" */
   sizeLabel: string;
+  /** the product (one kind of ghee) this size belongs to; null for an old lone product */
+  groupId: string | null;
+  /** the shop's Type filter */
   categoryId: string | null;
   categoryName: string;
   /** first photo, used on cards and in the cart */

@@ -21,8 +21,9 @@ export async function getCatalog(): Promise<{ categories: Category[]; products: 
   cacheTag(TAGS.catalog, TAGS.reviews);
   cacheLife("hours");
 
-  const [cats, prods, reviews] = await Promise.all([
+  const [cats, groups, prods, reviews] = await Promise.all([
     db().from("categories").select("*").eq("is_active", true).order("sort_order").order("name"),
+    db().from("product_groups").select("id").eq("is_active", true),
     db().from("products").select(PRODUCT_COLUMNS).eq("is_active", true).order("sort_order").order("created_at"),
     db().from("reviews").select("product_id, rating").eq("status", "approved"),
   ]);
@@ -37,9 +38,10 @@ export async function getCatalog(): Promise<{ categories: Category[]; products: 
 
   const categories = must(cats).map(toCategory);
   const activeIds = new Set(categories.map((c) => c.id));
+  const liveGroups = new Set(must(groups).map((g) => g.id as string));
   const products = must(prods)
-    // a product in a hidden category is hidden too
-    .filter((p) => !p.category_id || activeIds.has(p.category_id))
+    // a size of a hidden product, or in a hidden category, is hidden too
+    .filter((p) => (!p.group_id || liveGroups.has(p.group_id)) && (!p.category_id || activeIds.has(p.category_id)))
     .map((p) => {
       const s = stats.get(p.id);
       return toProduct(p, s ? { rating: Math.round((s.sum / s.n) * 10) / 10, reviews: s.n } : undefined);
@@ -72,8 +74,8 @@ export async function getPage<K extends PageKey>(key: K): Promise<PageContent[K]
   return cleanPage(key, data?.value);
 }
 
-/** Approved reviews for one product, newest first. */
-export async function getProductReviews(productId: string): Promise<PublicReview[]> {
+/** Approved reviews for these products (the sizes of one ghee), newest first. */
+export async function getProductReviews(productIds: string[]): Promise<PublicReview[]> {
   "use cache";
   cacheTag(TAGS.reviews);
   cacheLife("hours");
@@ -81,7 +83,7 @@ export async function getProductReviews(productId: string): Promise<PublicReview
     await db()
       .from("reviews")
       .select("id, name, title, body, rating, created_at")
-      .eq("product_id", productId)
+      .in("product_id", productIds)
       .eq("status", "approved")
       .order("created_at", { ascending: false })
       .limit(50),

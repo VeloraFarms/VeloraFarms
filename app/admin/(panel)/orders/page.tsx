@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RowLink } from "../../_ui/RowLink";
 import { Suspense } from "react";
 import { formatINR } from "@/lib/products";
 import { adminOrderCounts, adminOrders, ORDERS_PER_PAGE } from "@/lib/server/admin";
 import { Badge, btn, EmptyState, FilterTabs, formatDate, inputCls, orderStatusTone, PageHeader, Skeleton } from "../../_ui/ui";
+
+const jars = (n: number) => `${n} ${n === 1 ? "jar" : "jars"}`;
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -83,7 +86,7 @@ async function Orders({ searchParams }: Pick<PageProps<"/admin/orders">, "search
                   </div>
                   <div className="mt-2 flex items-end justify-between gap-3 text-sm">
                     <span className="text-ink-muted">
-                      {o.city} · {o.items.reduce((a, i) => a + i.qty, 0)} jars
+                      {o.city} · {jars(o.items.reduce((a, i) => a + i.qty, 0))}
                       <span className="block">{formatDate(o.createdAt, true)}</span>
                     </span>
                     <span className="text-base font-bold tabular-nums">{formatINR(o.total)}</span>
@@ -108,7 +111,7 @@ async function Orders({ searchParams }: Pick<PageProps<"/admin/orders">, "search
               </thead>
               <tbody className="divide-y divide-cream-200">
                 {orders.map((o) => (
-                  <tr key={o.id} className="hover:bg-cream-50">
+                  <RowLink key={o.id} href={`/admin/orders/${o.id}`} className="transition-colors hover:bg-cream-100/70">
                     <td className="px-4 py-3">
                       <Link href={`/admin/orders/${o.id}`} className="font-semibold text-forest-800 underline-offset-2 hover:underline">
                         {o.orderNumber}
@@ -132,7 +135,7 @@ async function Orders({ searchParams }: Pick<PageProps<"/admin/orders">, "search
                       <Badge tone={orderStatusTone[o.status]}>{o.status}</Badge>
                     </td>
                     <td className="hidden whitespace-nowrap px-4 py-3 text-sm text-ink-muted xl:table-cell">{formatDate(o.createdAt, true)}</td>
-                  </tr>
+                  </RowLink>
                 ))}
               </tbody>
             </table>
@@ -148,7 +151,7 @@ async function Orders({ searchParams }: Pick<PageProps<"/admin/orders">, "search
                 <span />
               )}
               <span className="text-sm text-ink-muted">
-                Page {page} of {pages} · {total} orders
+                Page {page} of {pages} · {total} {total === 1 ? "order" : "orders"}
               </span>
               {page < pages ? (
                 <Link href={href({ page: page + 1 })} className={btn.secondary}>

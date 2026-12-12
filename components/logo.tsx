@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** Same mark as the jar label (scripts/jar-label.html): filled sprout, VELORA, FARMS. */
+/** Same mark as the jar label (scripts/jar-label.html): filled sprout, FARMLY, FARMS. */
 export function Logo({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; size?: "md" | "lg" }) {
   const main = tone === "dark" ? "text-forest-800" : "text-cream-50";
   const accent = tone === "dark" ? "text-gold-600" : "text-gold-300";
@@ -12,7 +12,7 @@ export function Logo({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; 
   return (
     <Link
       href="/"
-      aria-label="Velora Farms home"
+      aria-label="Farmly Farms home"
       className={`inline-flex flex-col items-center leading-none ${brand}`}
     >
       <svg viewBox="2 4 20 10.5" fill="currentColor" aria-hidden="true" className={`mb-[0.04em] h-[0.3em] w-auto ${accent}`}>
@@ -20,7 +20,7 @@ export function Logo({ tone = "dark", size = "md" }: { tone?: "dark" | "light"; 
         <path d="M12.8 22V12.8C12.8 8 16 4.6 21.4 4.6 21.4 9.4 18.2 12.8 12.8 12.8Z" />
       </svg>
       <span className={`mt-[0.03em] font-serif font-extrabold leading-[0.95] tracking-[0.05em] ${main}`}>
-        VELORA
+        FARMLY
       </span>
       <span
         className={`mt-[0.12em] mr-[-0.55em] text-[max(0.3em,0.7rem)] font-bold leading-none tracking-[0.55em] ${accent}`}

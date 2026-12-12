@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/safe-next";
 import {
   checkPassword,
   currentCustomer,
@@ -15,12 +16,6 @@ export type AuthResult = { ok: true } | { ok: false; error: string; field?: stri
 
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** Only same-site paths, never another website. */
-const safeNext = (v: unknown) => {
-  const s = typeof v === "string" ? v : "";
-  return s.startsWith("/") && !s.startsWith("//") && !s.startsWith("/admin") ? s : "/account";
-};
 
 // A stored hash to compare against when the email is unknown, so a wrong
 // email takes as long as a wrong password.

@@ -10,8 +10,9 @@ import { deliveryFee, formatINR, maxQty, shippingText } from "@/lib/products";
 import type { CheckoutCoupon } from "@/lib/types";
 import { CouponBox } from "./coupon-box";
 import { useSiteData } from "./site-data";
-import { BagIcon, ShieldIcon, TruckIcon, WalletIcon } from "./icons";
+import { BagIcon, PinIcon, ShieldIcon, TruckIcon, WalletIcon } from "./icons";
 import { QtyStepper } from "./product-controls";
+import { PickField } from "./pick-field";
 import { useHydrated, useStore } from "./store";
 import { btnGold, fieldInput, fieldLabel } from "./ui";
 
@@ -98,7 +99,7 @@ export function CheckoutForm({ prefill = {}, coupons = [] }: { prefill?: Checkou
         if (!res.ok) {
           setErrors(res.errors);
           const first = Object.keys(res.errors).find((k) => k !== "form");
-          if (first) document.getElementsByName(first)[0]?.focus();
+          if (first) document.getElementById(`co-${first}`)?.focus();
           return;
         }
         sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(res.order));
@@ -128,7 +129,7 @@ export function CheckoutForm({ prefill = {}, coupons = [] }: { prefill?: Checkou
         {...props}
       />
       {errors[name] && (
-        <p id={`co-${name}-err`} className="mt-1 text-sm font-medium text-red-700">
+        <p id={`co-${name}-err`} className="mt-1 text-[length:var(--field-hint)] font-medium text-red-700">
           {errors[name]}
         </p>
       )}
@@ -173,28 +174,23 @@ export function CheckoutForm({ prefill = {}, coupons = [] }: { prefill?: Checkou
               <label htmlFor="co-state" className={fieldLabel}>
                 State
               </label>
-              <select
+              <PickField
                 id="co-state"
                 name="state"
+                options={INDIAN_STATES}
+                defaultValue={prefill.state}
+                icon={PinIcon}
+                searchable
                 required
-                defaultValue={prefill.state && INDIAN_STATES.includes(prefill.state) ? prefill.state : ""}
+                placeholder="Select or type your state"
                 autoComplete="address-level1"
-                aria-invalid={errors.state ? true : undefined}
-                aria-describedby={errors.state ? "co-state-err" : undefined}
-                onChange={() => errors.state && setErrors((e) => ({ ...e, state: undefined }))}
-                className={fieldInput}
-              >
-                <option value="" disabled>
-                  Select your state
-                </option>
-                {INDIAN_STATES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+                listLabel="States"
+                invalid={!!errors.state}
+                describedBy={errors.state ? "co-state-err" : undefined}
+                onPick={() => errors.state && setErrors((e) => ({ ...e, state: undefined }))}
+              />
               {errors.state && (
-                <p id="co-state-err" className="mt-1 text-sm font-medium text-red-700">
+                <p id="co-state-err" className="mt-1 text-[length:var(--field-hint)] font-medium text-red-700">
                   {errors.state}
                 </p>
               )}

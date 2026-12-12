@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CheckoutForm, type CheckoutPrefill } from "@/components/checkout-form";
 import { PageHeader } from "@/components/ui";
@@ -29,21 +30,20 @@ export default async function CheckoutPage() {
   );
 }
 
-/** Fills in a logged-in customer's details and loads the suggested coupons. */
+/** Ordering needs an account: sends guests to log in, then back here. Fills in their details. */
 async function Checkout() {
   const [customer, coupons] = await Promise.all([currentCustomer(), getCheckoutCoupons()]);
-  const a = customer?.address ?? {};
-  const prefill: CheckoutPrefill = customer
-    ? {
-        name: customer.name,
-        email: customer.email,
-        phone: a.phone || customer.phone,
-        address: a.address,
-        landmark: a.landmark,
-        city: a.city,
-        state: a.state,
-        pincode: a.pincode,
-      }
-    : {};
+  if (!customer) redirect("/login?next=/checkout");
+  const a = customer.address ?? {};
+  const prefill: CheckoutPrefill = {
+    name: customer.name,
+    email: customer.email,
+    phone: a.phone || customer.phone,
+    address: a.address,
+    landmark: a.landmark,
+    city: a.city,
+    state: a.state,
+    pincode: a.pincode,
+  };
   return <CheckoutForm prefill={prefill} coupons={coupons} />;
 }

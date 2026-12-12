@@ -78,7 +78,7 @@ export function ReviewForm({ productId, productName, defaultName }: { productId:
         </div>
       </div>
       {error && (
-        <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-3 text-[length:var(--field-hint)] font-medium text-red-700">
           {error}
         </p>
       )}

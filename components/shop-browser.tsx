@@ -1,9 +1,11 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState } from "react";
+import { groupProducts } from "@/lib/products";
 import { useSiteData } from "./site-data";
-import { SearchIcon } from "./icons";
-import { PRODUCT_GRID, ProductCard } from "./product-card";
+import { GheeJarIcon, SearchIcon } from "./icons";
+import { ProductCard } from "./product-card";
+import { PRODUCT_GRID } from "./product-grid";
 import { SortMenu, type SortOption } from "./sort-menu";
 
 type Sort = "featured" | "price-asc" | "price-desc";
@@ -16,6 +18,8 @@ const SORTS: SortOption<Sort>[] = [
 
 export function ShopBrowser() {
   const { products: PRODUCTS, categories } = useSiteData();
+  // one card per kind of ghee; its sizes are picked on the product page
+  const GROUPS = useMemo(() => groupProducts(PRODUCTS), [PRODUCTS]);
   // only categories that have something to show
   const FILTERS = [
     { value: "all", label: "All Ghee" },
@@ -29,15 +33,17 @@ export function ShopBrowser() {
   const q = useDeferredValue(query.trim().toLowerCase());
 
   const results = useMemo(() => {
-    const list = PRODUCTS.filter(
-      (p) =>
+    const list = GROUPS.filter(
+      ({ variants: [p] }) =>
         (cat === "all" || p.categoryId === cat) &&
-        (!q || `${p.name} ${p.size} ${p.categoryName}`.toLowerCase().includes(q)),
+        (!q || `${p.name} ${p.categoryName}`.toLowerCase().includes(q)),
     );
-    if (sort === "price-asc") return [...list].sort((a, b) => a.price - b.price);
-    if (sort === "price-desc") return [...list].sort((a, b) => b.price - a.price);
+    // by the price shown on the card (the smallest jar)
+    const price = (g: (typeof list)[number]) => g.variants[0].price;
+    if (sort === "price-asc") return [...list].sort((a, b) => price(a) - price(b));
+    if (sort === "price-desc") return [...list].sort((a, b) => price(b) - price(a));
     return list;
-  }, [PRODUCTS, cat, sort, q]);
+  }, [GROUPS, cat, sort, q]);
 
   const reset = () => {
     setCat("all");
@@ -47,46 +53,36 @@ export function ShopBrowser() {
 
   return (
     <div>
-      <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div role="group" aria-label="Filter by type" className="no-scrollbar -mx-[4vw] flex gap-2 overflow-x-auto px-[4vw] lg:mx-0 lg:px-0">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              aria-pressed={cat === f.value}
-              onClick={() => setCat(f.value)}
-              className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-forest-800/30 bg-white px-5 font-medium text-forest-900 transition-colors hover:border-forest-800 aria-pressed:border-forest-800 aria-pressed:bg-forest-800 aria-pressed:text-cream-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
-            >
-              {f.label}
-            </button>
-          ))}
+      {/* mobile/tablet: search on top, type and sort side by side; laptop+: type left, search and sort right */}
+      <div className="grid grid-cols-2 gap-[clamp(0.5rem,0.4rem+0.4vw,1rem)] lg:grid-cols-[minmax(0,clamp(15rem,17vw,24rem))_minmax(0,1fr)_minmax(0,clamp(18rem,22vw,32rem))_minmax(0,clamp(14rem,15vw,22rem))]">
+        <label className="relative col-span-2 block lg:col-span-1 lg:col-start-3 lg:row-start-1">
+          <span className="sr-only">Search ghee</span>
+          <SearchIcon className="pointer-events-none absolute left-[clamp(0.875rem,0.7rem+0.6vw,1.5rem)] top-1/2 size-[var(--control-icon)] -translate-y-1/2 text-ink-muted" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search ghee"
+            className="block min-h-[var(--control-h)] w-full rounded-full border border-cream-200 bg-white pl-[calc(clamp(0.875rem,0.7rem+0.6vw,1.5rem)+var(--control-icon)+0.625rem)] pr-[clamp(0.875rem,0.7rem+0.6vw,1.5rem)] text-[length:var(--control-text)] text-ink shadow-sm outline-none placeholder:text-ink-muted/80 focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20"
+          />
+        </label>
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <SortMenu value={cat} options={FILTERS} onChange={setCat} label="Type of ghee" prefix="Type" icon={GheeJarIcon} align="left" />
         </div>
-
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3 lg:w-[min(100%,34rem)]">
-          <label className="relative block">
-            <span className="sr-only">Search ghee</span>
-            <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search ghee"
-              className="block min-h-12 w-full rounded-full border border-cream-200 bg-white pl-11 pr-4 text-base text-ink shadow-sm outline-none placeholder:text-ink-muted/80 focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20"
-            />
-          </label>
+        <div className="min-w-0 lg:col-start-4 lg:row-start-1">
           <SortMenu value={sort} options={SORTS} onChange={setSort} />
         </div>
       </div>
 
       <p aria-live="polite" className="mt-5 text-ink-muted">
-        Showing {results.length} of {PRODUCTS.length} products
+        Showing {results.length} of {GROUPS.length} products
       </p>
 
       {results.length > 0 ? (
         <ul className={`mt-4 ${PRODUCT_GRID}`}>
-          {results.map((p, i) => (
-            <li key={p.slug} className="min-w-0">
-              <ProductCard product={p} headingLevel="h2" eager={i < 2} />
+          {results.map((g, i) => (
+            <li key={g.key} className="min-w-0">
+              <ProductCard variants={g.variants} headingLevel="h2" eager={i < 2} />
             </li>
           ))}
         </ul>

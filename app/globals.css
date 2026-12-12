@@ -35,6 +35,16 @@
 
 :root {
   color-scheme: light;
+  /* search box and dropdowns (shop filters): 44px tall on phones, ~60px on widescreen */
+  --control-h: clamp(2.75rem, 2.4rem + 0.9vw, 3.75rem);
+  --control-text: clamp(1rem, 0.92rem + 0.25vw, 1.2rem);
+  --control-icon: clamp(1.125rem, 1rem + 0.3vw, 1.5rem);
+  /* store form fields: 16px / 48px on phones, up to 20px / 60px on widescreen */
+  --field-h: clamp(3rem, 2.7rem + 0.6vw, 3.75rem);
+  --field-text: clamp(1rem, 0.95rem + 0.25vw, 1.25rem);
+  --field-label: clamp(0.95rem, 0.9rem + 0.2vw, 1.125rem);
+  --field-hint: clamp(0.875rem, 0.85rem + 0.15vw, 1rem);
+  --field-px: clamp(1rem, 0.85rem + 0.4vw, 1.375rem);
 }
 
 html {
@@ -114,6 +124,25 @@ fieldset {
 }
 .thin-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgb(255 255 255 / 0.32);
+}
+
+/* thin scrollbar for lists inside light cards (admin dashboard) */
+.scroll-light {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(31 77 46 / 0.28) transparent;
+}
+.scroll-light::-webkit-scrollbar {
+  width: 6px;
+}
+.scroll-light::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-light::-webkit-scrollbar-thumb {
+  background: rgb(31 77 46 / 0.28);
+  border-radius: 999px;
+}
+.scroll-light::-webkit-scrollbar-thumb:hover {
+  background: rgb(31 77 46 / 0.45);
 }
 
 /* FAQ: native <details>, hide default marker */
@@ -234,5 +263,29 @@ details[open] .faq-plus {
 @media (max-width: 1023.98px) {
   body:has(.mobile-tabbar) {
     padding-bottom: calc(57px + env(safe-area-inset-bottom));
+  }
+}
+
+/* printed order invoice (admin and My Orders): A4. The page has no margin of its own and
+   the invoice carries the white space, so it looks the same whatever margin the print
+   dialog is set to (Default, None, Minimum). Padding repeats on every printed page. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  html:has(.invoice),
+  html:has(.invoice) body {
+    background: #fff !important;
+  }
+  .invoice {
+    padding: 12mm 14mm;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .invoice,
+  .invoice * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

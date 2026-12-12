@@ -1,5 +1,5 @@
 """
-Print the Velora Farms label onto the blank labels of the AI jar photos.
+Print the Farmly Farms label onto the blank labels of the AI jar photos.
 
   python scripts/label_jars.py
 
@@ -30,10 +30,10 @@ SCALE = 3  # render art at 3x, then downsample (crisper text)
 COW = "A2 DESI COW GHEE"
 # file: (label box x0, y0, x1, y1 from scripts/find_labels.py, name, weight, animal)
 JARS = {
-    "hero-desktop.png": ((1109, 376, 1492, 622), COW, "500 g", "cow"),
-    "hero-mobile.png": ((327, 941, 772, 1230), COW, "500 g", "cow"),
-    "cta-desktop.png": ((234, 384, 588, 672), COW, "1 kg", "cow"),
-    "cta-mobile.png": ((285, 995, 663, 1299), COW, "1 kg", "cow"),
+    "hero-desktop.png": ((1109, 376, 1492, 622), COW, "0.5 L", "cow"),
+    "hero-mobile.png": ((327, 941, 772, 1230), COW, "0.5 L", "cow"),
+    "cta-desktop.png": ((234, 384, 588, 672), COW, "1 L", "cow"),
+    "cta-mobile.png": ((285, 995, 663, 1299), COW, "1 L", "cow"),
     "product-cow-500g.png": ((340, 458, 922, 834), COW, "500 g", "cow"),
     "product-cow-1kg.png": ((359, 382, 917, 825), COW, "1 kg", "cow"),
     "product-buffalo-1kg.png": ((359, 381, 917, 827), "PURE BUFFALO GHEE", "1 kg", "buffalo"),

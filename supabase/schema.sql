@@ -1,5 +1,5 @@
 -- ============================================================
--- Velora Farms: database schema
+-- Farmly Farms: database schema
 -- Apply with: npm run db:apply   (safe to run again)
 --
 -- Every table has RLS on and NO policies: the browser never talks to the
@@ -37,8 +37,24 @@ create table if not exists public.categories (
   updated_at  timestamptz not null default now()
 );
 
+-- ---------- product groups (one kind of ghee: one card on the shop) ----------
+-- A product with its jar sizes. Its category is the shop's Type filter.
+-- (Before categories became their own thing, a category was the product;
+-- the migration below keeps those ids, so old links still work.)
+create table if not exists public.product_groups (
+  id          uuid primary key default gen_random_uuid(),
+  slug        text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  name        text not null,
+  category_id uuid references public.categories(id) on delete set null,
+  sort_order  int  not null default 0,
+  is_active   boolean not null default true,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists product_groups_category_idx on public.product_groups(category_id);
+
 -- ---------- products (one row per jar size) ----------
--- Sizes of the same ghee share a category; the product page shows them as a size picker.
+-- Sizes of the same ghee share a product group; the product page shows them as a size picker.
 create table if not exists public.products (
   id            uuid primary key default gen_random_uuid(),
   slug          text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
@@ -62,6 +78,20 @@ create table if not exists public.products (
   updated_at    timestamptz not null default now()
 );
 create index if not exists products_category_idx on public.products(category_id);
+alter table public.products add column if not exists group_id uuid references public.product_groups(id) on delete cascade;
+create index if not exists products_group_idx on public.products(group_id);
+
+-- One-time move: each old category that held sizes becomes a product group with
+-- the same id, slug, name, position and visibility, and stays as its category.
+-- Does nothing once every size has a group.
+insert into public.product_groups (id, slug, name, category_id, sort_order, is_active)
+select c.id, c.slug, c.name, c.id, c.sort_order, c.is_active
+from public.categories c
+where exists (select 1 from public.products p where p.category_id = c.id and p.group_id is null)
+on conflict (id) do nothing;
+update public.products p set group_id = p.category_id
+where p.group_id is null and p.category_id is not null
+  and exists (select 1 from public.product_groups g where g.id = p.category_id);
 
 -- ---------- customers ----------
 create table if not exists public.customers (
@@ -198,6 +228,9 @@ alter table public.settings add constraint settings_key_check
 drop trigger if exists categories_touch on public.categories;
 create trigger categories_touch before update on public.categories
   for each row execute function public.touch_updated_at();
+drop trigger if exists product_groups_touch on public.product_groups;
+create trigger product_groups_touch before update on public.product_groups
+  for each row execute function public.touch_updated_at();
 drop trigger if exists products_touch on public.products;
 create trigger products_touch before update on public.products
   for each row execute function public.touch_updated_at();
@@ -211,6 +244,7 @@ create trigger settings_touch before update on public.settings
 -- ---------- RLS: on everywhere, no policies ----------
 alter table public.admin_users     enable row level security;
 alter table public.categories      enable row level security;
+alter table public.product_groups  enable row level security;
 alter table public.products        enable row level security;
 alter table public.customers       enable row level security;
 alter table public.coupons         enable row level security;
@@ -309,6 +343,8 @@ begin
 
     select * into v_prod from public.products pr
       where pr.id = (v_line->>'productId')::uuid and pr.is_active
+        and (pr.group_id is null
+             or exists (select 1 from public.product_groups g where g.id = pr.group_id and g.is_active))
         and (pr.category_id is null
              or exists (select 1 from public.categories cat where cat.id = pr.category_id and cat.is_active))
       for update of pr;
@@ -352,7 +388,7 @@ begin
   end if;
 
   v_grand := v_subtotal - v_discount + v_fee;
-  v_order_no := 'VF-' || to_char(now() at time zone 'Asia/Kolkata', 'YYMMDD') || '-'
+  v_order_no := 'FF-' || to_char(now() at time zone 'Asia/Kolkata', 'YYMMDD') || '-'
               || upper(substr(md5(gen_random_uuid()::text), 1, 5));
 
   insert into public.orders (
@@ -409,6 +445,165 @@ begin
           coalesce(p_note, ''));
   return v_new;
 end $$;
+
+-- ============================================================
+-- renumber_products: the shop's order. Categories in their order, then each
+-- category's products by position, then each product's sizes in order.
+-- ============================================================
+create or replace function public.renumber_products()
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  with o as (
+    select pr.id, row_number() over (
+      order by coalesce(c.sort_order, 2147483647), c.name, c.id,
+               coalesce(g.sort_order, 2147483647), g.name, g.id,
+               pr.sort_order, pr.created_at) as n
+    from public.products pr
+    left join public.product_groups g on g.id = pr.group_id
+    left join public.categories c on c.id = coalesce(g.category_id, pr.category_id)
+  )
+  update public.products pr set sort_order = o.n
+  from o where o.id = pr.id and pr.sort_order is distinct from o.n;
+$$;
+
+revoke all on function public.renumber_products() from public, anon, authenticated;
+grant execute on function public.renumber_products() to service_role;
+
+-- ============================================================
+-- save_product_group: the admin's product editor. One kind of ghee is a
+-- product group and its jar sizes are product rows. Saves the shared details
+-- (name, description, category...) on the group and every size, each size's own
+-- price / photos / stock, and the size order, all in one transaction.
+-- Stock comes as a change (+5, -2), not a total, so an order placed while
+-- the editor was open is never overwritten. Every change is logged.
+-- p: { group: {id?, slug?, sort_order, is_active}, category_id?, name, short,
+--      description[], highlights[], ingredients, is_featured, note,
+--      variants: [{id?, slug?, size_label, images[], price, mrp, low_stock_at,
+--                  is_active, stock_change}] }   (variants in display order)
+-- Returns the group id.
+-- ============================================================
+create or replace function public.save_product_group(p jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_grp    uuid := nullif(p->'group'->>'id', '')::uuid;
+  v_cat    uuid := nullif(p->>'category_id', '')::uuid;
+  v        jsonb;
+  v_i      int := 0;
+  v_id     uuid;
+  v_old    int;
+  v_new    int;
+  v_change int;
+  v_note   text := coalesce(p->>'note', '');
+  v_desc   text[] := array(select jsonb_array_elements_text(coalesce(p->'description', '[]'::jsonb)));
+  v_hl     text[] := array(select jsonb_array_elements_text(coalesce(p->'highlights', '[]'::jsonb)));
+begin
+  if jsonb_array_length(coalesce(p->'variants', '[]'::jsonb)) = 0 then
+    raise exception 'ORDER: Add at least one size.';
+  end if;
+  if v_cat is not null and not exists (select 1 from public.categories where id = v_cat) then
+    raise exception 'ORDER: That category was deleted. Please choose another.';
+  end if;
+
+  if v_grp is null then
+    insert into public.product_groups (slug, name, category_id, sort_order, is_active)
+    values (p->'group'->>'slug', p->>'name', v_cat, (p->'group'->>'sort_order')::int, (p->'group'->>'is_active')::boolean)
+    returning id into v_grp;
+  else
+    update public.product_groups
+      set name = p->>'name',
+          category_id = v_cat,
+          sort_order = (p->'group'->>'sort_order')::int,
+          is_active = (p->'group'->>'is_active')::boolean
+      where id = v_grp;
+    if not found then raise exception 'ORDER: This product was deleted. Go back to Products.'; end if;
+  end if;
+
+  for v in select e from jsonb_array_elements(p->'variants') e loop
+    v_i := v_i + 1;
+    v_change := coalesce((v->>'stock_change')::int, 0);
+    v_id := nullif(v->>'id', '')::uuid;
+
+    if v_id is null then
+      if v_change < 0 then raise exception 'ORDER: Opening stock of % cannot be below 0.', v->>'size_label'; end if;
+      insert into public.products (slug, name, size, size_label, group_id, category_id, images, price, mrp, stock, low_stock_at,
+                                   short, description, highlights, ingredients, is_featured, is_active, sort_order)
+      values (v->>'slug', p->>'name', v->>'size_label', v->>'size_label', v_grp, v_cat,
+              array(select jsonb_array_elements_text(v->'images')),
+              (v->>'price')::int, (v->>'mrp')::int, v_change, (v->>'low_stock_at')::int,
+              p->>'short', v_desc, v_hl, p->>'ingredients', (p->>'is_featured')::boolean, (v->>'is_active')::boolean, v_i)
+      returning id into v_id;
+      if v_change > 0 then
+        insert into public.stock_movements (product_id, change, stock_after, reason, note)
+        values (v_id, v_change, v_change, 'initial', coalesce(nullif(v_note, ''), 'Opening stock'));
+      end if;
+    else
+      select stock into v_old from public.products where id = v_id for update;
+      if not found then raise exception 'ORDER: A size of this product was deleted. Reload the page.'; end if;
+      v_new := v_old + v_change;
+      if v_new < 0 then raise exception 'ORDER: Stock of % cannot go below 0 (it is % now).', v->>'size_label', v_old; end if;
+      if v_new > 1000000 then raise exception 'ORDER: That is too much stock.'; end if;
+      update public.products set
+        name = p->>'name',
+        size = v->>'size_label',
+        size_label = v->>'size_label',
+        group_id = v_grp,
+        category_id = v_cat,
+        images = array(select jsonb_array_elements_text(v->'images')),
+        price = (v->>'price')::int,
+        mrp = (v->>'mrp')::int,
+        stock = v_new,
+        low_stock_at = (v->>'low_stock_at')::int,
+        short = p->>'short',
+        description = v_desc,
+        highlights = v_hl,
+        ingredients = p->>'ingredients',
+        is_featured = (p->>'is_featured')::boolean,
+        is_active = (v->>'is_active')::boolean,
+        sort_order = v_i
+      where id = v_id;
+      if v_change <> 0 then
+        insert into public.stock_movements (product_id, change, stock_after, reason, note)
+        values (v_id, v_change, v_new, case when v_change > 0 then 'restock' else 'adjust' end, v_note);
+      end if;
+    end if;
+  end loop;
+
+  perform public.renumber_products();
+  return v_grp;
+end $$;
+
+-- ============================================================
+-- set_category_order: the admin's Categories page. Puts the categories in the
+-- order given (1, 2, 3...): the shop's Type filter and its products follow it.
+-- ============================================================
+create or replace function public.set_category_order(p_ids uuid[])
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_ids is null or cardinality(p_ids) <> (select count(*) from public.categories)
+     or exists (select 1 from unnest(p_ids) x(id) where not exists (select 1 from public.categories c where c.id = x.id)) then
+    raise exception 'ORDER: The list of categories changed. Please reload the page and try again.';
+  end if;
+
+  update public.categories c set sort_order = x.n
+  from unnest(p_ids) with ordinality as x(id, n)
+  where c.id = x.id and c.sort_order is distinct from x.n;
+
+  perform public.renumber_products();
+end $$;
+
+revoke all on function public.set_category_order(uuid[]) from public, anon, authenticated;
+grant execute on function public.set_category_order(uuid[]) to service_role;
 
 -- ============================================================
 -- set_order_status: changes the status. Cancelling puts the stock and the
@@ -472,7 +667,9 @@ revoke all on function public.coupon_discount(text, int) from public, anon, auth
 revoke all on function public.place_order(jsonb, jsonb, text, uuid) from public, anon, authenticated;
 revoke all on function public.adjust_stock(uuid, text, int, text) from public, anon, authenticated;
 revoke all on function public.set_order_status(uuid, text) from public, anon, authenticated;
+revoke all on function public.save_product_group(jsonb) from public, anon, authenticated;
 grant execute on function public.coupon_discount(text, int) to service_role;
 grant execute on function public.place_order(jsonb, jsonb, text, uuid) to service_role;
 grant execute on function public.adjust_stock(uuid, text, int, text) to service_role;
 grant execute on function public.set_order_status(uuid, text) to service_role;
+grant execute on function public.save_product_group(jsonb) to service_role;

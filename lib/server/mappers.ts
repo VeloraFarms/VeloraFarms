@@ -23,6 +23,7 @@ export const toProduct = (r: Row, stats?: { rating: number; reviews: number }): 
     name: r.name,
     size: r.size ?? "",
     sizeLabel: r.size_label ?? "",
+    groupId: r.group_id ?? null,
     categoryId: r.category_id ?? null,
     categoryName: r.category?.name ?? "",
     image: images[0] ?? "/images/jar-cream-bg.png",

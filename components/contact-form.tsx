@@ -2,6 +2,8 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { sendInquiry } from "@/app/(store)/contact/actions";
+import { MailIcon } from "./icons";
+import { PickField } from "./pick-field";
 import { btnGold, fieldInput, fieldLabel } from "./ui";
 
 const TOPICS = ["General question", "My order", "Bulk or gifting order", "Feedback"];
@@ -76,11 +78,7 @@ export function ContactForm() {
         <label htmlFor="ct-topic" className={fieldLabel}>
           Topic
         </label>
-        <select id="ct-topic" name="topic" className={fieldInput} defaultValue="General question">
-          {TOPICS.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
+        <PickField id="ct-topic" name="topic" options={TOPICS} defaultValue="General question" icon={MailIcon} listLabel="Topics" />
       </div>
       <div className="sm:col-span-2">
         <label htmlFor="ct-message" className={fieldLabel}>
@@ -89,7 +87,7 @@ export function ContactForm() {
         <textarea id="ct-message" name="message" required minLength={5} maxLength={3000} rows={5} className={`${fieldInput} min-h-32 resize-y`} />
       </div>
       {error && (
-        <p role="alert" className="text-sm font-medium text-red-700 sm:col-span-2">
+        <p role="alert" className="text-[length:var(--field-hint)] font-medium text-red-700 sm:col-span-2">
           {error}
         </p>
       )}

@@ -30,6 +30,8 @@ export type PreviewData = {
   testimonials: Testimonial[];
   /** the product being edited (product views) */
   product?: Product;
+  /** all sizes of the product being edited; they replace its saved sizes */
+  group?: Product[];
 };
 export type PreviewView = "home" | "about" | "shop" | "contact" | PolicyKey | "product";
 
@@ -93,7 +95,7 @@ export default function PreviewClient({ initial }: { initial: PreviewData }) {
   const { settings, pages, products, categories } = data;
   const product = data.product;
   // the product being edited takes its place in the catalogue (or joins it)
-  const catalogue =
+  let catalogue =
     product && (data.view === "product" || data.view === "shop")
       ? products.some((p) => p.id === product.id)
         ? products.map((p) => (p.id === product.id ? product : p)).filter((p) => p.isActive)
@@ -101,6 +103,15 @@ export default function PreviewClient({ initial }: { initial: PreviewData }) {
           ? [...products, product]
           : products
       : products;
+
+  // the product editor sends every size: they take the place of the saved ones
+  if (data.group && data.group.length && (data.view === "product" || data.view === "shop" || data.view === "home")) {
+    const ids = new Set(data.group.map((p) => p.id));
+    const sizes = data.group.filter((p) => p.isActive);
+    const at = catalogue.findIndex((p) => ids.has(p.id));
+    const rest = catalogue.filter((p) => !ids.has(p.id));
+    catalogue = at < 0 ? [...rest, ...sizes] : [...rest.slice(0, at), ...sizes, ...rest.slice(at)];
+  }
 
   let body;
   switch (data.view) {

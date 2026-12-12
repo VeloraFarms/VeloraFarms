@@ -5,7 +5,7 @@ import { getPage, getSettings } from "@/lib/server/catalog";
 export const metadata: Metadata = {
   title: "Shop Ghee",
   description:
-    "Shop A2 Desi Cow Ghee and Pure Buffalo Ghee made by the traditional Bilona method. 500 g, 1 kg and 5 kg jars, Cash on Delivery across India.",
+    "Shop Buffalo, A2 Cow and A2 Gir Cow Ghee made by the traditional Bilona method. 0.5 L, 1 L and 5 L jars, Cash on Delivery across India.",
 };
 
 // Words come from Admin > Pages > Shop; the products from the catalogue.

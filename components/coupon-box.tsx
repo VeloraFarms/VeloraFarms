@@ -63,7 +63,7 @@ export function CouponBox({
         </div>
       ) : (
         <div>
-          <label htmlFor="co-coupon" className="block text-[0.95rem] font-semibold text-forest-900">
+          <label htmlFor="co-coupon" className="block text-[length:var(--field-label)] font-semibold text-forest-900">
             Coupon code
           </label>
           <div className="mt-1.5 flex gap-2">
@@ -81,13 +81,13 @@ export function CouponBox({
               autoCapitalize="characters"
               placeholder="Enter code"
               maxLength={30}
-              className="block min-h-11 min-w-0 flex-1 rounded-xl border border-cream-200 bg-white px-3 text-base uppercase text-ink outline-none placeholder:normal-case placeholder:text-ink-muted/70 focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20"
+              className="block min-h-[var(--field-h)] min-w-0 flex-1 rounded-[clamp(0.75rem,0.7rem+0.2vw,1rem)] border border-cream-200 bg-white px-[clamp(0.75rem,0.65rem+0.3vw,1.125rem)] text-[length:var(--field-text)] uppercase text-ink outline-none placeholder:normal-case placeholder:text-ink-muted/70 focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20"
             />
             <button
               type="button"
               disabled={pending || !code.trim()}
               onClick={() => apply(code.trim())}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-forest-800 px-4 text-sm font-semibold text-cream-50 hover:bg-forest-700 disabled:opacity-50"
+              className="inline-flex min-h-[var(--field-h)] shrink-0 items-center rounded-[clamp(0.75rem,0.7rem+0.2vw,1rem)] bg-forest-800 px-[clamp(1rem,0.85rem+0.4vw,1.5rem)] text-[length:var(--field-hint)] font-semibold text-cream-50 hover:bg-forest-700 disabled:opacity-50"
             >
               {pending && busyCode === code.trim() ? "Checking..." : "Apply"}
             </button>

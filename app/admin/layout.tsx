@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: { default: "Admin", template: "%s | Velora Farms Admin" },
+  title: { default: "Admin", template: "%s | Farmly Farms Admin" },
   robots: { index: false, follow: false },
 };
 

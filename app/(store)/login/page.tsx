@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthForms } from "@/components/auth-forms";
 import { UserIcon } from "@/components/icons";
+import { safeNext } from "@/lib/safe-next";
 import { currentCustomer } from "@/lib/server/session";
 
 export const metadata: Metadata = {
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="flex flex-1 items-center bg-cream-100/50">
       <div className="container-main py-[clamp(3rem,8vw,7rem)]">
@@ -23,7 +24,7 @@ export default function LoginPage() {
             <p className="mx-auto mt-2 max-w-[40ch] text-ink-muted">Track your orders, check out faster and review our ghee.</p>
           </div>
           <Suspense fallback={<div aria-busy="true" className="mt-6 h-80 animate-pulse rounded-xl bg-cream-100" />}>
-            <Gate />
+            <Gate searchParams={searchParams} />
           </Suspense>
         </div>
       </div>
@@ -31,7 +32,9 @@ export default function LoginPage() {
   );
 }
 
-async function Gate() {
-  if (await currentCustomer()) redirect("/account");
+/** Already logged in: straight on to where they were going (checkout, say). */
+async function Gate({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
+  const { next } = await searchParams;
+  if (await currentCustomer()) redirect(safeNext(Array.isArray(next) ? next[0] : next));
   return <AuthForms />;
 }

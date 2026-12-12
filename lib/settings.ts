@@ -42,7 +42,7 @@ const url = (v: unknown) => {
 };
 
 export const DEFAULT_STORE: StoreSettings = {
-  name: "Velora Farms",
+  name: "Farmly Farms",
   tagline: "Traditional A2 Bilona Ghee from our family farm in Kemthal, Aligarh.",
   phone: "",
   email: "",

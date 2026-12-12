@@ -351,8 +351,7 @@ function ShopEditor({ pages }: { pages: PageContent }) {
 
       <Section id="products" title="Products" onFocusSection={setSection}>
         <Note>
-          Products, prices and filters come from <Link href="/admin/products" className="font-semibold underline">Products</Link> and{" "}
-          <Link href="/admin/categories" className="font-semibold underline">Categories</Link>.
+          Products, prices and filters come from <Link href="/admin/products" className="font-semibold underline">Products</Link>.
         </Note>
       </Section>
 

@@ -50,9 +50,9 @@ export const btnForest = `${btnBase} bg-forest-800 text-cream-50 hover:bg-forest
 export const btnOutline = `${btnBase} border-2 border-forest-800 text-forest-900 hover:bg-forest-800 hover:text-cream-50 focus-visible:outline-gold-500`;
 export const btnOutlineLight = `${btnBase} border-2 border-cream-50/80 bg-forest-950/30 text-cream-50 backdrop-blur-sm hover:bg-cream-50 hover:text-forest-900 focus-visible:outline-cream-50`;
 
-export const fieldLabel = "block text-[0.95rem] font-semibold text-forest-900";
+export const fieldLabel = "block text-[length:var(--field-label)] font-semibold text-forest-900";
 export const fieldInput =
-  "mt-1.5 block min-h-12 w-full rounded-xl border border-cream-200 bg-white px-4 py-2.5 text-base text-ink shadow-sm outline-none transition-colors placeholder:text-ink-muted/70 focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20 aria-[invalid=true]:border-red-600";
+  "mt-1.5 block min-h-[var(--field-h)] w-full rounded-[clamp(0.75rem,0.7rem+0.2vw,1rem)] border border-cream-200 bg-white px-[var(--field-px)] py-2.5 text-[length:var(--field-text)] text-ink shadow-sm outline-none transition-colors placeholder:text-ink-muted/70 focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20 aria-[invalid=true]:border-red-600";
 
 /** Price with a small raised ₹ (Poppins Bold, tabular figures). */
 export function Price({ value, className = "" }: { value: number; className?: string }) {

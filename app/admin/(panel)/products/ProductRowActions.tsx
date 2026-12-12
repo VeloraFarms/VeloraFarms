@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { setProductActive } from "../../_actions/catalog";
+import { setProductGroupActive } from "../../_actions/catalog";
 import { useRunAction } from "../../_ui/Toast";
 
+/** Edit / View / Hide for one product (all its sizes). `id` is the product's group key. */
 export default function ProductRowActions({ id, slug, active }: { id: string; slug: string; active: boolean }) {
   const router = useRouter();
   const run = useRunAction();
@@ -26,7 +27,7 @@ export default function ProductRowActions({ id, slug, active }: { id: string; sl
         disabled={pending}
         onClick={() =>
           start(async () => {
-            if (await run(() => setProductActive(id, !active), active ? "Hidden from the shop" : "Shown on the shop")) router.refresh();
+            if (await run(() => setProductGroupActive(id, !active), active ? "Hidden from the shop" : "Shown on the shop")) router.refresh();
           })
         }
         className={link}

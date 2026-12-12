@@ -1,24 +1,26 @@
 import Image from "next/image";
 import Link from "next/link";
 import { discountPct, formatINR, fullName as nameOf, type Product } from "@/lib/products";
+import { CARD_IMAGE_SIZES } from "./product-grid";
 import { ProductActions, WishlistButton } from "./product-controls";
 import { Price } from "./ui";
 
-export const PRODUCT_GRID =
-  "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-[clamp(1rem,1.5vw,2rem)]";
-
-export const CARD_IMAGE_SIZES = "(max-width: 640px) 46vw, (max-width: 1024px) 30vw, (max-width: 1920px) 22vw, 520px";
-
+/**
+ * One card per kind of ghee. `variants` are its jar sizes (one product row each),
+ * smallest first. The card always shows the smallest jar (0.5 L): its photo,
+ * price and buttons. The customer picks another size on the product page.
+ */
 export function ProductCard({
-  product: p,
+  variants,
   headingLevel = "h3",
   eager = false,
 }: {
-  product: Product;
+  variants: Product[];
   headingLevel?: "h2" | "h3";
   /** above the fold (first row on mobile): load right away */
   eager?: boolean;
 }) {
+  const p = variants[0];
   const H = headingLevel;
   const href = `/products/${p.slug}`;
   const fullName = nameOf(p);
@@ -30,6 +32,7 @@ export function ProductCard({
       <div className="relative aspect-square w-full overflow-hidden bg-cream-100">
         <Link href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0">
           <Image
+            key={p.image}
             src={p.image}
             alt=""
             fill
@@ -49,27 +52,30 @@ export function ProductCard({
         )}
         <WishlistButton slug={p.slug} name={fullName} />
       </div>
-      <div className="flex flex-1 flex-col px-2.5 pb-2.5 pt-2 text-center sm:px-3 sm:pb-3 lg:px-4 lg:pb-3.5 lg:pt-2.5">
-        <H className="line-clamp-2 text-[clamp(0.875rem,0.82rem+0.3vw,1.125rem)] font-semibold leading-snug text-forest-900">
+      <div className="flex flex-1 flex-col px-2.5 pb-2.5 pt-2 sm:px-3 sm:pb-3 3xl:px-4">
+        <H className="line-clamp-2 text-[clamp(0.875rem,0.84rem+0.2vw,1.05rem)] font-semibold leading-snug text-forest-900">
           <Link href={href} prefetch className="transition-colors hover:text-forest-700 focus-visible:underline">
             {p.name}
-            <span className="block font-medium text-ink-muted">{p.size}</span>
           </Link>
         </H>
-        <div className="mt-auto pt-2">
-          <p className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5">
-            <Price value={p.price} className="text-[clamp(1.25rem,1.05rem+0.75vw,1.75rem)] text-forest-900" />
+        <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 pt-1.5">
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+            <Price value={p.price} className="text-[clamp(1.125rem,1rem+0.45vw,1.5rem)] text-forest-900" />
             {off > 0 && (
-              <s className="whitespace-nowrap text-[clamp(0.8rem,0.74rem+0.3vw,1.05rem)] font-medium tabular-nums text-ink-muted">
+              <s className="whitespace-nowrap text-[clamp(0.75rem,0.72rem+0.15vw,0.9rem)] font-medium tabular-nums text-ink-muted">
                 <span className="sr-only">MRP </span>
                 {formatINR(p.mrp!)}
               </s>
             )}
           </p>
-          {fewLeft && (
-            <p className="mt-1 text-[clamp(0.75rem,0.72rem+0.15vw,0.9rem)] font-semibold text-red-700">Only {p.stock} left</p>
-          )}
+          <p className="whitespace-nowrap text-[clamp(0.8rem,0.76rem+0.15vw,0.95rem)] font-medium text-ink-muted">
+            {p.sizeLabel}
+            {variants.length > 1 && <span className="sr-only">. Other sizes on the product page.</span>}
+          </p>
         </div>
+        {fewLeft && (
+          <p className="mt-1 text-[clamp(0.75rem,0.72rem+0.15vw,0.9rem)] font-semibold text-red-700">Only {p.stock} left</p>
+        )}
         <ProductActions product={p} />
       </div>
     </article>

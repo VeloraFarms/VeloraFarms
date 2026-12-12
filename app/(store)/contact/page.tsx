@@ -4,7 +4,7 @@ import { getPage, getSettings } from "@/lib/server/catalog";
 
 export const metadata: Metadata = {
   title: "Contact Us",
-  description: "Call, email or write to Velora Farms in Kemthal, Aligarh for orders, bulk enquiries and questions about our ghee.",
+  description: "Call, email or write to Farmly Farms in Kemthal, Aligarh for orders, bulk enquiries and questions about our ghee.",
   alternates: { canonical: "/contact" },
 };
 

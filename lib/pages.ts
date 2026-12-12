@@ -30,7 +30,7 @@ export const DEFAULT_PAGES: PageContent = {
       secondary: { label: "Our Farm", href: "#our-farm" },
       imageDesktop: "/images/hero-desktop.png",
       imageMobile: "/images/hero-mobile.png",
-      imageAlt: "Jar of Velora Farms ghee on a wooden stump with a bowl of white butter, cows grazing on a green farm at sunrise",
+      imageAlt: "Jar of Farmly Farms ghee on a wooden stump with a bowl of white butter, cows grazing on a green farm at sunrise",
     },
     order: HOME_SECTIONS.map((s) => s.key),
     products: {
@@ -68,7 +68,7 @@ export const DEFAULT_PAGES: PageContent = {
     },
     benefits: {
       show: true,
-      eyebrow: "Why Velora Farms Ghee?",
+      eyebrow: "Why Farmly Farms Ghee?",
       title: "More Than Just Ghee",
       items: [
         { icon: "shield", label: "Supports Digestion" },
@@ -83,9 +83,9 @@ export const DEFAULT_PAGES: PageContent = {
       show: true,
       eyebrow: "Our Farm",
       title: "From Our Farm to Your Family",
-      text: "Velora Farms is a family-owned farm in Kemthal, Aligarh, where we raise indigenous cows and buffaloes with care, feed them naturally and follow traditional practices to bring you pure, authentic ghee.",
+      text: "Farmly Farms is a family-owned farm in Kemthal, Aligarh, where we raise indigenous cows and buffaloes with care, feed them naturally and follow traditional practices to bring you pure, authentic ghee.",
       image: "/images/farm-cows.png",
-      imageAlt: "Indigenous Gir cow with her calf on green grass in front of the brick cattle shed at Velora Farms",
+      imageAlt: "Indigenous Gir cow with her calf on green grass in front of the brick cattle shed at Farmly Farms",
       facts: [
         { icon: "cow", title: "Desi Cows & Buffaloes", text: "Indigenous breeds, raised with care" },
         { icon: "pin", title: "Kemthal, Aligarh", text: "Our own family-owned farm" },
@@ -106,11 +106,11 @@ export const DEFAULT_PAGES: PageContent = {
       show: true,
       eyebrow: "Bring Home",
       title: "The Goodness",
-      text: "Experience the purity of traditionally made A2 Cow & Buffalo Ghee from Velora Farms.",
+      text: "Experience the purity of traditionally made A2 Cow & Buffalo Ghee from Farmly Farms.",
       button: { label: "Shop Now", href: "/shop" },
       imageDesktop: "/images/cta-desktop.png",
       imageMobile: "/images/cta-mobile.png",
-      imageAlt: "Jar of Velora Farms ghee with a bowl of white butter on a wooden table, green farm in the background",
+      imageAlt: "Jar of Farmly Farms ghee with a bowl of white butter on a wooden table, green farm in the background",
     },
   },
 
@@ -118,10 +118,10 @@ export const DEFAULT_PAGES: PageContent = {
     hero: {
       eyebrow: "Our Story",
       title: "From Our Farm to Your Family",
-      text: "Velora Farms is a family-owned farm in Kemthal, Aligarh. We raise indigenous cows and buffaloes with care, feed them naturally and make our ghee the way it has been made in Indian homes for generations: slowly, by hand, with nothing added.",
+      text: "Farmly Farms is a family-owned farm in Kemthal, Aligarh. We raise indigenous cows and buffaloes with care, feed them naturally and make our ghee the way it has been made in Indian homes for generations: slowly, by hand, with nothing added.",
       location: "Kemthal, Aligarh, Uttar Pradesh",
       image: "/images/farm-cows.png",
-      imageAlt: "Indigenous Gir cow with her calf on green grass in front of the brick cattle shed at Velora Farms",
+      imageAlt: "Indigenous Gir cow with her calf on green grass in front of the brick cattle shed at Farmly Farms",
     },
     values: {
       show: true,
@@ -148,7 +148,7 @@ export const DEFAULT_PAGES: PageContent = {
     cta: {
       show: true,
       title: "Taste the Difference of Real Bilona Ghee",
-      text: "Start with our 500 g trial pack. Free shipping and Cash on Delivery on every order.",
+      text: "Start with our 0.5 L trial pack. Free shipping and Cash on Delivery on every order.",
       primary: { label: "Shop Ghee", href: "/shop" },
       secondary: { label: "Contact Us", href: "/contact" },
     },
@@ -158,17 +158,26 @@ export const DEFAULT_PAGES: PageContent = {
     header: {
       eyebrow: "Our Collection",
       title: "Shop Pure Bilona Ghee",
-      sub: "Hand-churned A2 cow ghee and buffalo ghee from our own farm in Kemthal, Aligarh.",
+      sub: "Hand-churned buffalo, A2 cow and A2 Gir cow ghee from our own farm in Kemthal, Aligarh. Each in 0.5 L, 1 L and 5 L jars.",
     },
     showTrust: true,
     compare: {
       show: true,
       eyebrow: "Which One To Choose",
-      title: "Cow Ghee or Buffalo Ghee?",
-      sub: "Both are made with the same Bilona method on our farm. Here is how they differ.",
+      title: "Which Ghee Is Right for You?",
+      sub: "All three are made with the same Bilona method on our farm. Here is how they differ.",
       columns: [
         {
-          title: "A2 Desi Cow Ghee",
+          title: "Buffalo Bilona Ghee",
+          points: [
+            "From the milk of our own buffaloes",
+            "Whiter colour, thick and creamy",
+            "Rich, full taste with higher fat content",
+            "Loved for sweets, halwa, laddoos and parathas",
+          ],
+        },
+        {
+          title: "A2 Cow Bilona Ghee",
           points: [
             "From the A2 milk of indigenous desi cows",
             "Golden-yellow colour, grainy texture",
@@ -177,12 +186,12 @@ export const DEFAULT_PAGES: PageContent = {
           ],
         },
         {
-          title: "Pure Buffalo Ghee",
+          title: "A2 Gir Cow Bilona Ghee",
           points: [
-            "From the milk of our own buffaloes",
-            "Whiter colour, thick and creamy",
-            "Rich, full taste with higher fat content",
-            "Loved for sweets, halwa, laddoos and parathas",
+            "Only from the A2 milk of Gir cows",
+            "Deep golden colour, grainy texture",
+            "Rich, sweet aroma",
+            "Our premium ghee for rotis, rice, tadka and festive sweets",
           ],
         },
       ],
@@ -197,7 +206,7 @@ export const DEFAULT_PAGES: PageContent = {
     },
     phoneNote: "For orders and delivery questions",
     emailNote: "For questions, feedback and bulk orders",
-    addressNote: "Velora Farms",
+    addressNote: "Farmly Farms",
     formTitle: "Send Us a Message",
     faq: { show: true, eyebrow: "FAQs", title: "Common Questions" },
   },
@@ -252,7 +261,7 @@ Call {phone} or email {email}.`,
     },
     privacy: {
       title: "Privacy Policy",
-      body: `Velora Farms respects your privacy. This policy explains what information we collect when you use this website and how we use it.
+      body: `Farmly Farms respects your privacy. This policy explains what information we collect when you use this website and how we use it.
 
 ## Information we collect
 - **Order details:** your name, mobile number, email (if you give it), delivery address and the products you order.
@@ -277,7 +286,7 @@ For any privacy question, email {email} or call {phone}.`,
     },
     terms: {
       title: "Terms & Conditions",
-      body: `These terms apply when you use this website or buy from Velora Farms, Kemthal, Aligarh, Uttar Pradesh, India. By placing an order you agree to them.
+      body: `These terms apply when you use this website or buy from Farmly Farms, Kemthal, Aligarh, Uttar Pradesh, India. By placing an order you agree to them.
 
 ## Products
 Our ghee is a natural product made in small batches, so colour, texture and aroma can vary slightly between batches and seasons. Product photos are for illustration.

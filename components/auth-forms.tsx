@@ -36,8 +36,20 @@ export function AuthForms() {
 
   const invalid = (f: string) => (error?.field === f ? true : undefined);
 
+  // why they were sent here
+  const reason = next.startsWith("/checkout")
+    ? "Please log in or create an account to place your order. Your cart is saved."
+    : next.startsWith("/products/")
+      ? "Please log in or create an account to write a review."
+      : null;
+
   return (
     <div className="mt-6">
+      {reason && (
+        <p role="status" className="mb-5 rounded-xl border border-gold-400/50 bg-gold-400/10 px-4 py-3 text-center font-medium text-forest-900">
+          {reason}
+        </p>
+      )}
       <div role="tablist" aria-label="Account" className="grid grid-cols-2 rounded-full border border-cream-200 bg-cream-100 p-1">
         {(["login", "register"] as Mode[]).map((m) => (
           <button
@@ -96,7 +108,7 @@ export function AuthForms() {
             className={fieldInput}
           />
           {mode === "register" && (
-            <p id="au-pw-hint" className="mt-1 text-sm text-ink-muted">
+            <p id="au-pw-hint" className="mt-1 text-[length:var(--field-hint)] text-ink-muted">
               At least 8 characters, with a letter and a number.
             </p>
           )}

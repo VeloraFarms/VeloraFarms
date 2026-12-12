@@ -109,6 +109,14 @@ async function Account() {
                     {formatINR(o.total)} <span className="text-sm font-medium text-ink-muted">({o.paymentMethod === "COD" ? "Cash on Delivery" : "Paid online"})</span>
                   </p>
                 </div>
+                <div className="mt-3 flex justify-end border-t border-cream-200 pt-3">
+                  <Link
+                    href={`/account/orders/${o.id}/invoice`}
+                    className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-forest-800 px-5 font-semibold text-forest-900 transition-colors hover:bg-forest-800 hover:text-cream-50 max-sm:w-full"
+                  >
+                    View Invoice
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>

@@ -77,6 +77,10 @@ export async function applyCoupon(code: string, items: CheckoutInput["items"]): 
 }
 
 export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> {
+  // ordering needs an account (the checkout page sends guests to log in)
+  const customer = await currentCustomer();
+  if (!customer) return { ok: false, errors: { form: "Please log in to place your order. Your cart is saved." } };
+
   const c = {
     name: clean(input.name, 80),
     phone: clean(input.phone, 20).replace(/[\s-]/g, "").replace(/^(\+91|0)/, ""),
@@ -103,13 +107,12 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const coupon = cleanCode(input.coupon) || null;
-  const customer = await currentCustomer();
 
   const { data, error } = await db().rpc("place_order", {
     p_customer: c,
     p_lines: lines.map((l) => ({ productId: l.productId, qty: l.qty })),
     p_coupon: coupon,
-    p_customer_id: customer?.id ?? null,
+    p_customer_id: customer.id,
   });
   if (error) {
     const msg = orderMessage(error.message);

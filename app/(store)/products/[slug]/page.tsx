@@ -36,7 +36,13 @@ export default async function ProductPage({
   const [{ products }, { delivery }] = await Promise.all([getCatalog(), getSettings()]);
   const p = products.find((x) => x.slug === slug);
   if (!p) notFound();
-  const reviews = await getProductReviews(p.id);
+  // reviews are shared by all sizes of the same ghee
+  const sizes = p.groupId ? products.filter((x) => x.groupId === p.groupId) : [p];
+  const reviews = await getProductReviews(sizes.map((x) => x.id));
+  const reviewCount = sizes.reduce((a, x) => a + (x.reviewCount ?? 0), 0);
+  const rating = reviewCount
+    ? Math.round((sizes.reduce((a, x) => a + (x.rating ?? 0) * (x.reviewCount ?? 0), 0) / reviewCount) * 10) / 10
+    : 0;
   const images = productImages(p);
 
   const jsonLd = {
@@ -46,9 +52,9 @@ export default async function ProductPage({
     description: p.short,
     image: images.slice(0, 3).map((i) => abs(i.src)),
     sku: p.slug,
-    brand: { "@type": "Brand", name: "Velora Farms" },
-    ...(p.reviewCount
-      ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviewCount } }
+    brand: { "@type": "Brand", name: "Farmly Farms" },
+    ...(reviewCount
+      ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rating, reviewCount } }
       : {}),
     offers: {
       "@type": "Offer",

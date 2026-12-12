@@ -19,12 +19,12 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Velora Farms | Pure A2 Bilona Cow & Buffalo Ghee",
-    template: "%s | Velora Farms",
+    default: "Farmly Farms | Pure A2 Bilona Cow & Buffalo Ghee",
+    template: "%s | Farmly Farms",
   },
   description:
     "Handcrafted A2 Bilona Cow and Buffalo Ghee from our own farm in Kemthal, Aligarh. Lab tested, 100% natural, no additives. Free shipping across India and COD available.",
-  openGraph: { type: "website", siteName: "Velora Farms", locale: "en_IN", images: ["/images/hero-desktop.png"] },
+  openGraph: { type: "website", siteName: "Farmly Farms", locale: "en_IN", images: ["/images/hero-desktop.png"] },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

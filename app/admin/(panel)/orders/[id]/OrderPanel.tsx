@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Order, OrderStatus } from "@/lib/types";
-import { saveOrderNote, saveShipping, setOrderStatus, setPaymentStatus } from "../../../_actions/sales";
+import { deleteOrder, saveOrderNote, saveShipping, setOrderStatus, setPaymentStatus } from "../../../_actions/sales";
 import { useRunAction } from "../../../_ui/Toast";
 import { btn, Card, CardTitle, Field, formatDate, inputCls, textareaCls, Toggle } from "../../../_ui/ui";
 
@@ -133,6 +133,27 @@ export default function OrderPanel({ order: o }: { order: Order }) {
             Save Note
           </button>
         </form>
+      </Card>
+
+      <Card className="p-4 sm:p-5">
+        <CardTitle hint={o.status === "Cancelled" ? "Removes this order for good." : "Removes this order for good. Its jars go back into stock first."}>Delete order</CardTitle>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            const stock = o.status === "Cancelled" ? "" : " Its jars go back into stock.";
+            if (!confirm(`Delete order ${o.orderNumber}? This cannot be undone.${stock}`)) return;
+            start(async () => {
+              if (await run(() => deleteOrder(o.id), "Order deleted")) {
+                router.push("/admin/orders");
+                router.refresh();
+              }
+            });
+          }}
+          className={`${btn.danger} w-full`}
+        >
+          Delete Order
+        </button>
       </Card>
     </div>
   );

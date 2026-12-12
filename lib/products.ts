@@ -12,6 +12,24 @@ export const formatINR = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 export const fullName = (p: Pick<Product, "name" | "sizeLabel">) => `${p.name} ${p.sizeLabel}`.trim();
 
+/**
+ * One kind of ghee with all its jar sizes. Each size is its own product row
+ * (own price, stock and photos); sizes of one ghee share a product group.
+ */
+export type ProductGroup = { key: string; variants: Product[] };
+
+/** Sizes grouped into one entry per product, in catalogue order (Admin sort order: smallest jar first). An old product without a group stands alone. */
+export function groupProducts(products: Product[]): ProductGroup[] {
+  const groups = new Map<string, Product[]>();
+  for (const p of products) {
+    const key = p.groupId ?? `product:${p.id}`;
+    const list = groups.get(key);
+    if (list) list.push(p);
+    else groups.set(key, [p]);
+  }
+  return [...groups].map(([key, variants]) => ({ key, variants }));
+}
+
 /** How many of this product one order may hold. */
 export const MAX_QTY = 10;
 export const maxQty = (p: Pick<Product, "stock">) => Math.max(0, Math.min(MAX_QTY, p.stock));

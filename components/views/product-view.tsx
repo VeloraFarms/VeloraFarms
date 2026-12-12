@@ -2,10 +2,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BuyBox, ProductGallery } from "@/components/product-detail";
 import { ProductReviews } from "@/components/product-reviews";
-import { PRODUCT_GRID, ProductCard } from "@/components/product-card";
+import { ProductCard } from "@/components/product-card";
+import { PRODUCT_GRID } from "@/components/product-grid";
 import { FlaskIcon, LeafIcon, PlusIcon, TruckIcon, WalletIcon } from "@/components/icons";
 import { Breadcrumbs, Price, SectionHeading } from "@/components/ui";
-import { GALLERY_EXTRAS, discountPct, formatINR, shippingText } from "@/lib/products";
+import { GALLERY_EXTRAS, discountPct, formatINR, groupProducts, shippingText } from "@/lib/products";
 import type { DeliverySettings, Product, PublicReview } from "@/lib/types";
 
 /** Photos for a product's gallery: its own photos, then our farm photos. */
@@ -46,9 +47,12 @@ export function ProductView({
   ];
 
   // other sizes of the same ghee (for the size picker)
-  const sizes = p.categoryId ? products.filter((x) => x.categoryId === p.categoryId) : [p];
+  const sizes = p.groupId ? products.filter((x) => x.groupId === p.groupId) : [p];
   const off = discountPct(p);
-  const related = products.filter((x) => x.slug !== p.slug).slice(0, 3);
+  // the other kinds of ghee, one card each
+  const related = groupProducts(products)
+    .filter((g) => !g.variants.some((x) => x.id === p.id || (p.groupId && x.groupId === p.groupId)))
+    .slice(0, 3);
   const images = productImages(p);
 
 
@@ -254,7 +258,7 @@ export function ProductView({
         </div>
       </section>
 
-      <ProductReviews productName={`${p.name} ${p.sizeLabel}`} reviews={reviews}>
+      <ProductReviews productName={p.name} reviews={reviews}>
         {reviewSlot}
       </ProductReviews>
 
@@ -270,9 +274,9 @@ export function ProductView({
             title="You May Also Like"
           />
           <ul className={`mt-[clamp(2rem,4vw,3rem)] ${PRODUCT_GRID}`}>
-            {related.map((r) => (
-              <li key={r.slug} className="min-w-0">
-                <ProductCard product={r} />
+            {related.map((g) => (
+              <li key={g.key} className="min-w-0">
+                <ProductCard variants={g.variants} />
               </li>
             ))}
             <li className="min-w-0">
@@ -284,7 +288,7 @@ export function ProductView({
                   See the Full Range
                 </span>
                 <span className="max-w-[22ch] text-[clamp(0.85rem,0.82rem+0.15vw,1rem)] text-ink-muted">
-                  A2 cow ghee and buffalo ghee in 500 g, 1 kg and 5 kg jars
+                  Buffalo, A2 cow and A2 Gir cow ghee in 0.5 L, 1 L and 5 L jars
                 </span>
                 <span className="mt-1 inline-flex min-h-11 items-center rounded-full bg-forest-800 px-5 font-semibold text-cream-50">
                   Shop All

@@ -63,6 +63,32 @@ export async function setPaymentStatus(id: string, status: "Pending" | "Paid" | 
   });
 }
 
+/**
+ * Deletes an order for good. An order that is not cancelled is cancelled first, so its
+ * jars go back into stock and its coupon use is given back. Its stock history rows stay,
+ * with the order number kept in their note.
+ */
+export async function deleteOrder(id: string): Promise<ActionResult> {
+  return attempt(async () => {
+    await requireAdmin();
+    if (!UUID_RE.test(id)) return fail("Order not found.");
+    const { data: o } = await db().from("orders").select("id, order_number, status").eq("id", id).maybeSingle();
+    if (!o) return fail("Order not found.");
+    if (o.status !== "Cancelled") {
+      const { error } = await db().rpc("set_order_status", { p_order: id, p_status: "Cancelled" });
+      if (error) throw new Error(error.message);
+    }
+    const label = `Order ${o.order_number} (deleted)`;
+    const { data: moves } = await db().from("stock_movements").select("id, note").eq("order_id", id);
+    for (const m of moves ?? []) {
+      must(await db().from("stock_movements").update({ note: m.note ? `${label}. ${m.note}` : label }).eq("id", m.id).select("id").single());
+    }
+    must(await db().from("orders").delete().eq("id", id).select("id").single());
+    refreshShop("catalog", "coupons");
+    return { ok: true };
+  });
+}
+
 // ---------------- coupons ----------------
 
 export type CouponInput = {

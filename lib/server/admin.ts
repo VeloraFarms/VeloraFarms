@@ -48,7 +48,7 @@ export async function adminOverview() {
   const since14 = new Date(dayMs - 13 * 24 * 60 * 60 * 1000).toISOString();
   const [monthRows, recent, counts, customers, products, older] = await Promise.all([
     sb.from("orders").select("total, status, created_at, items").gte("created_at", month),
-    sb.from("orders").select("*").order("created_at", { ascending: false }).limit(6),
+    sb.from("orders").select("*").order("created_at", { ascending: false }).limit(20),
     sb.from("orders").select("status"),
     sb.from("customers").select("id", { count: "exact", head: true }),
     sb.from("products").select(PRODUCT_COLUMNS).order("stock"),
@@ -97,7 +97,7 @@ export async function adminOverview() {
     lowStock: allProducts.filter((p) => p.isActive && p.stock <= p.lowStockAt),
     recent: must(recent).map(toOrder),
     days,
-    bestSellers: [...sold.values()].sort((a, b) => b.qty - a.qty).slice(0, 5),
+    bestSellers: [...sold.values()].sort((a, b) => b.qty - a.qty).slice(0, 10),
   };
 }
 
@@ -141,35 +141,93 @@ export async function adminOrder(id: string): Promise<Order | null> {
 }
 
 /** Earlier orders from the same phone number (to spot repeat customers). */
-export async function adminOrdersByPhone(phone: string, exceptId: string) {
+export async function adminOrdersByPhone(phone: string, exceptId?: string) {
   const sb = await admin();
-  const rows = must(
-    await sb.from("orders").select("id, order_number, total, status, created_at").eq("phone", phone).neq("id", exceptId).order("created_at", { ascending: false }).limit(10),
-  );
+  let q = sb.from("orders").select("id, order_number, total, status, created_at").eq("phone", phone);
+  if (exceptId) q = q.neq("id", exceptId);
+  const rows = must(await q.order("created_at", { ascending: false }).limit(10));
   return rows.map((r) => ({ id: r.id, orderNumber: r.order_number, total: r.total, status: r.status as OrderStatus, createdAt: r.created_at }));
 }
 
-export async function adminProducts(): Promise<Product[]> {
-  const sb = await admin();
-  const rows = must(await sb.from("products").select(PRODUCT_COLUMNS).order("sort_order").order("created_at"));
-  return rows.map((r) => toProduct(r));
+/** A product's own row: one kind of ghee, holding its sizes. */
+export type AdminGroup = { id: string; slug: string; name: string; categoryId: string | null; sortOrder: number; isActive: boolean };
+
+/**
+ * One kind of ghee in the admin: its group (name, category, position, shown or
+ * not) and its jar sizes (one product row each), in shop order. `key` is the
+ * group id, or the product id for an old product that has no group.
+ */
+export type AdminProductGroup = { key: string; group: AdminGroup | null; variants: Product[] };
+
+const toGroup = (r: Record<string, unknown>): AdminGroup => ({
+  id: String(r.id),
+  slug: String(r.slug),
+  name: String(r.name),
+  categoryId: (r.category_id as string | null) ?? null,
+  sortOrder: Number(r.sort_order ?? 0),
+  isActive: !!r.is_active,
+});
+
+/** Groups in shop order (the order of their sizes); a group with no sizes is left out. */
+function groupRows(groups: AdminGroup[], products: Product[]): AdminProductGroup[] {
+  const byId = new Map(groups.map((g) => [g.id, g]));
+  const out = new Map<string, AdminProductGroup>();
+  for (const p of products) {
+    const g = p.groupId ? byId.get(p.groupId) : undefined;
+    const key = g ? g.id : p.id;
+    const entry = out.get(key);
+    if (entry) entry.variants.push(p);
+    else out.set(key, { key, group: g ?? null, variants: [p] });
+  }
+  return [...out.values()];
 }
 
-export async function adminProduct(id: string): Promise<Product | null> {
-  const sb = await admin();
-  const { data } = await sb.from("products").select(PRODUCT_COLUMNS).eq("id", id).maybeSingle();
-  return data ? toProduct(data) : null;
-}
-
-export async function adminCategories(): Promise<(Category & { productCount: number })[]> {
-  const sb = await admin();
-  const [cats, prods] = await Promise.all([
+async function readCatalogue(sb: Awaited<ReturnType<typeof admin>>) {
+  const [cats, groups, prods] = await Promise.all([
     sb.from("categories").select("*").order("sort_order").order("name"),
-    sb.from("products").select("category_id"),
+    sb.from("product_groups").select("*").order("sort_order").order("name"),
+    sb.from("products").select(PRODUCT_COLUMNS).order("sort_order").order("created_at"),
   ]);
-  const counts = new Map<string, number>();
-  for (const p of must(prods)) if (p.category_id) counts.set(p.category_id, (counts.get(p.category_id) ?? 0) + 1);
-  return must(cats).map((c) => ({ ...toCategory(c), productCount: counts.get(c.id) ?? 0 }));
+  return { cats: must(cats).map(toCategory), groups: must(groups).map(toGroup), products: must(prods).map((r) => toProduct(r)) };
+}
+
+/** Every category, for the product editor's category picker. */
+export async function adminCategoryList(): Promise<Category[]> {
+  const sb = await admin();
+  return must(await sb.from("categories").select("*").order("sort_order").order("name")).map(toCategory);
+}
+
+/** Every product with its sizes, for the Products page. */
+export async function adminProductGroups(): Promise<AdminProductGroup[]> {
+  const { groups, products } = await readCatalogue(await admin());
+  return groupRows(groups, products);
+}
+
+/** Every category in shop order with the products in it, for the Categories page. */
+export async function adminCategories(): Promise<{ category: Category; products: AdminProductGroup[] }[]> {
+  const { cats, groups, products } = await readCatalogue(await admin());
+  const all = groupRows(groups, products);
+  return cats.map((category) => ({
+    category,
+    products: all.filter((g) => (g.group ? g.group.categoryId : g.variants[0].categoryId) === category.id),
+  }));
+}
+
+/**
+ * One product for the editor, by its group id (or, for an old product
+ * without a group, its own id). A size's id finds the product it belongs to.
+ */
+export async function adminProductGroup(id: string): Promise<AdminProductGroup | null> {
+  const { groups, products } = await readCatalogue(await admin());
+  const all = groupRows(groups, products);
+  return all.find((g) => g.key === id) ?? all.find((g) => g.variants.some((v) => v.id === id)) ?? null;
+}
+
+/** The next free position, for a new product (it goes last in its category). */
+export async function adminNextPosition(): Promise<number> {
+  const sb = await admin();
+  const { data } = await sb.from("product_groups").select("sort_order").order("sort_order", { ascending: false }).limit(1).maybeSingle();
+  return (data?.sort_order ?? 0) + 1;
 }
 
 export type StockMovement = {
@@ -185,14 +243,14 @@ export type StockMovement = {
   createdAt: string;
 };
 
-export async function adminStockMovements(productId?: string, limit = 60): Promise<StockMovement[]> {
+export async function adminStockMovements(productIds?: string[], limit = 60): Promise<StockMovement[]> {
   const sb = await admin();
   let q = sb
     .from("stock_movements")
     .select("*, product:products(name, size_label), order:orders(order_number)")
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (productId) q = q.eq("product_id", productId);
+  if (productIds) q = q.in("product_id", productIds);
   return must(await q).map((r) => ({
     id: r.id,
     productId: r.product_id,
@@ -212,6 +270,13 @@ export async function adminCoupons(): Promise<Coupon[]> {
   return must(await sb.from("coupons").select("*").order("created_at", { ascending: false })).map(toCoupon);
 }
 
+/** One coupon, or null when there is none with this id. */
+export async function adminCoupon(id: string): Promise<Coupon | null> {
+  const sb = await admin();
+  const { data } = await sb.from("coupons").select("*").eq("id", id).maybeSingle();
+  return data ? toCoupon(data) : null;
+}
+
 export type AdminCustomer = {
   id: string;
   name: string;
@@ -223,6 +288,53 @@ export type AdminCustomer = {
   orders: number;
   spent: number;
 };
+
+export type AdminCustomerDetail = AdminCustomer & {
+  address: Record<string, string>;
+  orderList: { id: string; orderNumber: string; total: number; status: OrderStatus; createdAt: string; items: number }[];
+  reviews: { id: string; productName: string; rating: number; status: string; createdAt: string }[];
+};
+
+/** One customer with their saved address, orders and reviews. */
+export async function adminCustomer(id: string): Promise<AdminCustomerDetail | null> {
+  const sb = await admin();
+  const { data: c } = await sb.from("customers").select("id, name, email, phone, address, is_blocked, created_at, last_login_at").eq("id", id).maybeSingle();
+  if (!c) return null;
+  const [orders, reviews] = await Promise.all([
+    sb.from("orders").select("id, order_number, total, status, created_at, items").eq("customer_id", id).order("created_at", { ascending: false }).limit(100),
+    sb.from("reviews").select("id, rating, status, created_at, product:products(name, size_label)").eq("customer_id", id).order("created_at", { ascending: false }).limit(50),
+  ]);
+  const orderList = must(orders).map((o) => ({
+    id: o.id,
+    orderNumber: o.order_number,
+    total: o.total,
+    status: o.status as OrderStatus,
+    createdAt: o.created_at,
+    items: Array.isArray(o.items) ? o.items.reduce((a: number, i: { qty?: number }) => a + (i.qty ?? 0), 0) : 0,
+  }));
+  const live = orderList.filter((o) => o.status !== "Cancelled");
+  return {
+    id: c.id,
+    name: c.name,
+    email: c.email,
+    phone: c.phone,
+    address: c.address ?? {},
+    isBlocked: c.is_blocked,
+    createdAt: c.created_at,
+    lastLoginAt: c.last_login_at,
+    orders: live.length,
+    spent: live.reduce((a, o) => a + o.total, 0),
+    orderList,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    reviews: must(reviews).map((r: any) => ({
+      id: r.id,
+      productName: r.product ? `${r.product.name} ${r.product.size_label}` : "Deleted product",
+      rating: r.rating,
+      status: r.status,
+      createdAt: r.created_at,
+    })),
+  };
+}
 
 export async function adminCustomers(q?: string): Promise<AdminCustomer[]> {
   const sb = await admin();
@@ -265,27 +377,38 @@ export type AdminReview = {
   createdAt: string;
 };
 
+const REVIEW_COLUMNS = "*, product:products(name, size_label, slug), customer:customers(email)";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const toReview = (r: any): AdminReview => ({
+  id: r.id,
+  productName: r.product ? `${r.product.name} ${r.product.size_label}` : "Deleted product",
+  productSlug: r.product?.slug ?? "",
+  name: r.name,
+  email: r.customer?.email ?? "",
+  title: r.title,
+  body: r.body,
+  rating: r.rating,
+  status: r.status,
+  isFeatured: r.is_featured,
+  createdAt: r.created_at,
+});
+
 export async function adminReviews(status: string): Promise<AdminReview[]> {
   const sb = await admin();
   let q = sb
     .from("reviews")
-    .select("*, product:products(name, size_label, slug), customer:customers(email)")
+    .select(REVIEW_COLUMNS)
     .order("created_at", { ascending: false })
     .limit(200);
   if (["pending", "approved", "rejected"].includes(status)) q = q.eq("status", status);
-  return must(await q).map((r) => ({
-    id: r.id,
-    productName: r.product ? `${r.product.name} ${r.product.size_label}` : "Deleted product",
-    productSlug: r.product?.slug ?? "",
-    name: r.name,
-    email: r.customer?.email ?? "",
-    title: r.title,
-    body: r.body,
-    rating: r.rating,
-    status: r.status,
-    isFeatured: r.is_featured,
-    createdAt: r.created_at,
-  }));
+  return must(await q).map(toReview);
+}
+
+export async function adminReview(id: string): Promise<AdminReview | null> {
+  const sb = await admin();
+  const { data } = await sb.from("reviews").select(REVIEW_COLUMNS).eq("id", id).maybeSingle();
+  return data ? toReview(data) : null;
 }
 
 export type Inquiry = {
@@ -299,20 +422,28 @@ export type Inquiry = {
   createdAt: string;
 };
 
+const toInquiry = (r: Record<string, string>): Inquiry => ({
+  id: r.id,
+  name: r.name,
+  phone: r.phone,
+  email: r.email,
+  topic: r.topic,
+  message: r.message,
+  status: r.status as Inquiry["status"],
+  createdAt: r.created_at,
+});
+
 export async function adminInquiries(status: string): Promise<Inquiry[]> {
   const sb = await admin();
   let q = sb.from("inquiries").select("*").order("created_at", { ascending: false }).limit(200);
   if (status === "unresolved" || status === "resolved") q = q.eq("status", status);
-  return must(await q).map((r) => ({
-    id: r.id,
-    name: r.name,
-    phone: r.phone,
-    email: r.email,
-    topic: r.topic,
-    message: r.message,
-    status: r.status,
-    createdAt: r.created_at,
-  }));
+  return must(await q).map(toInquiry);
+}
+
+export async function adminInquiry(id: string): Promise<Inquiry | null> {
+  const sb = await admin();
+  const { data } = await sb.from("inquiries").select("*").eq("id", id).maybeSingle();
+  return data ? toInquiry(data) : null;
 }
 
 export async function adminSettings(): Promise<SiteSettings> {

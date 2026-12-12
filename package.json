@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "db:apply": "node --env-file=.env scripts/db-apply.mjs",
-    "db:seed": "node --env-file=.env scripts/seed.mjs"
+    "db:seed": "node --env-file=.env scripts/seed.mjs",
+    "db:migrate-variants": "node --env-file=.env scripts/migrate-variants.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

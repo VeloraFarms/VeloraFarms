@@ -15,17 +15,19 @@ export default function OverviewPage() {
   );
 }
 
+const orders = (n: number) => `${n} ${n === 1 ? "order" : "orders"}`;
+
 async function Overview() {
   const s = await adminOverview();
 
   const stats: { label: string; value: string; full?: string; href?: string; note?: string }[] = [
     { label: "Orders today", value: String(s.todayOrders), href: "/admin/orders" },
     { label: "Sales today", value: compactINR(s.todayRevenue), full: formatINR(s.todayRevenue) },
-    { label: "Sales this month", value: compactINR(s.monthRevenue), full: formatINR(s.monthRevenue), note: `${s.monthOrders} orders` },
+    { label: "Sales this month", value: compactINR(s.monthRevenue), full: formatINR(s.monthRevenue), note: orders(s.monthOrders) },
     { label: "Orders to pack", value: String(s.toPack), href: "/admin/orders?status=open", note: "Confirmed or processing" },
     { label: "All orders", value: String(s.totalOrders), href: "/admin/orders" },
     { label: "Customers", value: String(s.customers), href: "/admin/customers", note: "With an account" },
-    { label: "Low on stock", value: String(s.lowStock.length), href: "/admin/stock", note: "Jars to restock" },
+    { label: "Low on stock", value: String(s.lowStock.length), href: "/admin/products", note: "Jars to restock" },
     {
       label: "Average order",
       value: s.monthOrders ? compactINR(Math.round(s.monthRevenue / s.monthOrders)) : "₹0",
@@ -72,11 +74,11 @@ async function Overview() {
           {s.days.map((d) => (
             <li key={d.date} className="flex h-full min-w-0 flex-1 flex-col justify-end">
               <span className="sr-only">
-                {dayLabel(d.date)}: {formatINR(d.total)}, {d.orders} orders
+                {dayLabel(d.date)}: {formatINR(d.total)}, {orders(d.orders)}
               </span>
               <span
                 aria-hidden="true"
-                title={`${dayLabel(d.date)}: ${formatINR(d.total)} (${d.orders} orders)`}
+                title={`${dayLabel(d.date)}: ${formatINR(d.total)} (${orders(d.orders)})`}
                 className={`block w-full rounded-t ${d.total > 0 ? "bg-forest-700" : "bg-cream-200"}`}
                 style={{ height: `${Math.max(2, (d.total / max) * 100)}%` }}
               />
@@ -100,7 +102,7 @@ async function Overview() {
           {s.recent.length === 0 ? (
             <p className="text-ink-muted">No orders yet. They will show up here as soon as customers check out.</p>
           ) : (
-            <ul className="divide-y divide-cream-200">
+            <ul className="divide-y divide-cream-200 max-h-[min(26rem,60vh)] overflow-y-auto overscroll-contain scroll-light pr-1" tabIndex={0} aria-label="Recent orders">
               {s.recent.map((o) => (
                 <li key={o.id}>
                   <Link href={`/admin/orders/${o.id}`} className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-3 hover:bg-cream-50">
@@ -125,19 +127,19 @@ async function Overview() {
           <Card className="p-4 sm:p-5 lg:p-6">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-forest-900">Low on stock</h2>
-              <Link href="/admin/stock" className="min-h-11 content-center text-sm font-semibold text-forest-700 hover:underline">
-                Manage stock
+              <Link href="/admin/products" className="min-h-11 content-center text-sm font-semibold text-forest-700 hover:underline">
+                All products
               </Link>
             </div>
             {s.lowStock.length === 0 ? (
               <p className="text-ink-muted">Every jar is well stocked.</p>
             ) : (
-              <ul className="divide-y divide-cream-200">
+              <ul className="divide-y divide-cream-200 max-h-[min(16rem,45vh)] overflow-y-auto overscroll-contain scroll-light pr-1" tabIndex={0} aria-label="Low on stock">
                 {s.lowStock.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
-                    <span className="min-w-0 truncate">
+                  <li key={p.id} className="flex items-center justify-between gap-3 py-1">
+                    <Link href={`/admin/products/${p.groupId ?? p.id}`} className="flex min-h-11 min-w-0 items-center truncate hover:underline">
                       {p.name} {p.sizeLabel}
-                    </span>
+                    </Link>
                     <StockBadge stock={p.stock} lowAt={p.lowStockAt} />
                   </li>
                 ))}
@@ -150,12 +152,14 @@ async function Overview() {
             {s.bestSellers.length === 0 ? (
               <p className="text-ink-muted">No sales yet this month.</p>
             ) : (
-              <ol className="divide-y divide-cream-200">
+              <ol className="divide-y divide-cream-200 max-h-[min(16rem,45vh)] overflow-y-auto overscroll-contain scroll-light pr-1" tabIndex={0} aria-label="Best sellers this month">
                 {s.bestSellers.map((b) => (
                   <li key={b.name} className="flex items-center justify-between gap-3 py-2.5">
                     <span className="min-w-0 truncate">{b.name}</span>
                     <span className="shrink-0 text-right tabular-nums">
-                      <span className="font-semibold">{b.qty} jars</span>
+                      <span className="font-semibold">
+                        {b.qty} {b.qty === 1 ? "jar" : "jars"}
+                      </span>
                       <span className="block text-sm text-ink-muted">{formatINR(b.revenue)}</span>
                     </span>
                   </li>

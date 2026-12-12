@@ -37,16 +37,11 @@ const icons = {
       <path d="M6 12h12" />
     </Svg>
   ),
-  stock: (p: IconProps) => (
-    <Svg {...p}>
-      <path d="M3 8 12 3l9 5-9 5-9-5Z" />
-      <path d="M3 8v8l9 5 9-5V8" />
-      <path d="M12 13v8" />
-    </Svg>
-  ),
   categories: (p: IconProps) => (
     <Svg {...p}>
-      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+      <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+      <path d="m3 12.5 9 5 9-5" />
+      <path d="m3 17 9 5 9-5" />
     </Svg>
   ),
   coupons: (p: IconProps) => (
@@ -132,8 +127,7 @@ const icons = {
 const NAV: { href: string; label: string; icon: keyof typeof icons; badge?: keyof Badges; group?: string }[] = [
   { href: "/admin", label: "Overview", icon: "overview" },
   { href: "/admin/orders", label: "Orders", icon: "orders", badge: "orders" },
-  { href: "/admin/products", label: "Products", icon: "products", group: "Catalogue" },
-  { href: "/admin/stock", label: "Stock", icon: "stock", badge: "lowStock" },
+  { href: "/admin/products", label: "Products", icon: "products", group: "Catalogue", badge: "lowStock" },
   { href: "/admin/categories", label: "Categories", icon: "categories" },
   { href: "/admin/coupons", label: "Coupons", icon: "coupons" },
   { href: "/admin/customers", label: "Customers", icon: "customers", group: "People" },
@@ -240,7 +234,7 @@ export default function AdminNav({ badges, collapsed: initialCollapsed = false }
 
   const brand = (
     <Link href="/admin" className="flex flex-col leading-none text-cream-50">
-      <span className="font-serif text-2xl font-extrabold tracking-[0.05em]">VELORA</span>
+      <span className="font-serif text-2xl font-extrabold tracking-[0.05em]">FARMLY</span>
       <span className="mt-1 text-[0.75rem] font-bold tracking-[0.4em] text-gold-300">ADMIN</span>
     </Link>
   );

@@ -4,9 +4,11 @@ import type { ReactNode } from "react";
 import { ArtPicture } from "@/components/art-picture";
 import { ICONS } from "@/components/icon-map";
 import { PlusIcon } from "@/components/icons";
-import { PRODUCT_GRID, ProductCard } from "@/components/product-card";
+import { ProductCard } from "@/components/product-card";
+import { PRODUCT_GRID } from "@/components/product-grid";
 import { TestimonialSlider } from "@/components/testimonials";
 import { Eyebrow, SectionHeading, btnGold, btnOutline, btnOutlineLight } from "@/components/ui";
+import { groupProducts } from "@/lib/products";
 import type { ContentSettings, HomeContent, HomeSectionKey, Product, Testimonial } from "@/lib/types";
 
 /**
@@ -26,7 +28,7 @@ export type HomeViewProps = {
 export const PLACEHOLDER_TESTIMONIALS: Testimonial[] = [
   {
     name: "Amit Sharma",
-    text: "The aroma and taste of Velora Farms ghee is simply amazing. It feels genuine and very close to the ghee we used to have at home.",
+    text: "The aroma and taste of Farmly Farms ghee is simply amazing. It feels genuine and very close to the ghee we used to have at home.",
   },
   {
     name: "Neha Verma",
@@ -42,7 +44,7 @@ export const PLACEHOLDER_TESTIMONIALS: Testimonial[] = [
   },
   {
     name: "Vikram Chauhan",
-    text: "Ordered the 5 kg jar for the family. Delivery was quick, the jar was well packed and the ghee smells wonderful.",
+    text: "Ordered the 5 L jar for the family. Delivery was quick, the jar was well packed and the ghee smells wonderful.",
   },
   {
     name: "Anjali Mishra",
@@ -84,10 +86,10 @@ function CtaLink({ cta, className }: { cta: { label: string; href: string }; cla
 
 export function HomeView({ home, trust, faqs, products, testimonials }: HomeViewProps) {
   const { hero } = home;
-  const showcase = (products.some((p) => p.isFeatured) ? products.filter((p) => p.isFeatured) : products).slice(
-    0,
-    home.products.limit,
-  );
+  // one card per kind of ghee; with any size marked featured, only those kinds
+  const groups = groupProducts(products);
+  const featured = groups.filter((g) => g.variants.some((p) => p.isFeatured));
+  const showcase = (featured.length ? featured : groups).slice(0, home.products.limit);
   const visible = home.order.filter((k) => home[k].show);
 
   const sections: Record<HomeSectionKey, (prevBg: string) => ReactNode> = {
@@ -96,9 +98,9 @@ export function HomeView({ home, trust, faqs, products, testimonials }: HomeView
         <div className="container-main">
           <SectionHeading id="ghee-title" eyebrow={home.products.eyebrow} title={home.products.title} sub={home.products.sub || undefined} />
           <ul className={`mt-[clamp(2rem,4vw,3.5rem)] ${PRODUCT_GRID}`}>
-            {showcase.map((p) => (
-              <li key={p.slug} className="min-w-0">
-                <ProductCard product={p} />
+            {showcase.map((g) => (
+              <li key={g.key} className="min-w-0">
+                <ProductCard variants={g.variants} />
               </li>
             ))}
           </ul>
@@ -335,7 +337,7 @@ export function HomeView({ home, trust, faqs, products, testimonials }: HomeView
 
       {/* ========================= TRUST STRIP ========================= */}
       {trust.length > 0 && (
-        <section data-section="trust" aria-label="Why trust Velora Farms" className="relative z-10 w-full">
+        <section data-section="trust" aria-label="Why trust Farmly Farms" className="relative z-10 w-full">
           <div className="container-main">
             <ul className="mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-cream-200 bg-cream-50 p-3 shadow-lg shadow-forest-950/10 sm:mt-6 sm:p-4 lg:mt-8 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-cream-200 lg:p-6">
               {trust.map(({ icon, title, sub }, i) => {
