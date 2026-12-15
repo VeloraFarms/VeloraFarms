@@ -14,7 +14,8 @@ async function saveSetting(key: "store" | "delivery" | "content" | PageKey, valu
   refreshShop("settings");
 }
 
-export async function saveStoreSettings(input: StoreSettings): Promise<ActionResult> {
+/** Store details, plus the private email that gets new-order alerts (empty = the store email). */
+export async function saveStoreSettings(input: StoreSettings, orderAlertEmail: string): Promise<ActionResult> {
   return attempt(async () => {
     await requireAdmin();
     const v = cleanStore(input);
@@ -24,7 +25,10 @@ export async function saveStoreSettings(input: StoreSettings): Promise<ActionRes
       const raw = String(input[k] ?? "").trim();
       if (raw && !v[k]) return fail(`The ${label} link must start with https://`);
     }
-    await saveSetting("store", v);
+    const alert = String(orderAlertEmail ?? "").trim().toLowerCase().slice(0, 120);
+    if (alert && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alert)) return fail("Please enter a valid order alert email.");
+    // saved next to the store details; the public settings (cleanStore) never include it
+    await saveSetting("store", { ...v, orderAlertEmail: alert });
     return { ok: true };
   });
 }

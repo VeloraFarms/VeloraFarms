@@ -1,7 +1,7 @@
 export const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/shop", label: "Shop" },
-  { href: "/#benefits", label: "Benefits" },
+  { href: "/benefits", label: "Benefits" },
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
 ];

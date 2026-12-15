@@ -68,7 +68,9 @@ async function OrderView({
         />
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-8">
-          <div className="flex flex-col gap-6">
+          {/* Laptop and up: order details stay in view while the actions on the right scroll
+              (scrolls on its own only if it is taller than the screen). Normal flow in print. */}
+          <div className="flex flex-col gap-6 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto thin-scrollbar print:static print:max-h-none print:overflow-visible">
             <Card className="p-4 sm:p-5 lg:p-6">
               <CardTitle hint={`${jars} ${jars === 1 ? "jar" : "jars"}`}>
                 Items

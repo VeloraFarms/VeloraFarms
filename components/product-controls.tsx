@@ -90,7 +90,14 @@ export function WishlistButton({
   );
 }
 
-/** Product card actions: icon-only Add to Cart + Buy Now on one row. */
+// A 4-column card at 1024px has ~186px inside, so from lg both labels use a
+// smaller fluid size (~12.75px at 1024px, up to 16px) and tighter padding.
+const cardBtnText = "text-[clamp(0.875rem,0.82rem+0.2vw,1rem)] lg:text-[clamp(0.78rem,0.45rem+0.55vw,1rem)]";
+
+/**
+ * Product card actions on one row: Add to Cart + Buy Now. Add to Cart is an
+ * icon on phones and tablets, and "Add to Cart" text from laptops (lg) up.
+ */
 export function ProductActions({ product }: { product: Product }) {
   const router = useRouter();
   const { cart, addToCart } = useStore();
@@ -109,7 +116,7 @@ export function ProductActions({ product }: { product: Product }) {
   }
 
   return (
-    <div className="mt-2 flex items-center gap-1.5 sm:gap-2">
+    <div className="mt-2 flex items-center gap-1.5 sm:gap-2 lg:gap-1.5 xl:gap-2">
       <button
         type="button"
         onClick={() => {
@@ -118,9 +125,12 @@ export function ProductActions({ product }: { product: Product }) {
         }}
         aria-label={`Add ${name} to cart`}
         title="Add to cart"
-        className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-forest-800 text-forest-800 sm:rounded-full sm:border-2 transition-colors hover:bg-forest-800 hover:text-cream-50 ${focusRing}`}
+        className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-forest-800 text-forest-800 sm:rounded-full sm:border-2 lg:w-auto lg:px-2.5 xl:px-4 ${cardBtnText} lg:font-semibold transition-colors hover:bg-forest-800 hover:text-cream-50 ${focusRing}`}
       >
-        <CartIcon className="h-5 w-5" />
+        <CartIcon className="h-5 w-5 lg:hidden" />
+        <span aria-hidden="true" className="hidden whitespace-nowrap lg:inline">
+          Add to Cart
+        </span>
         {qty > 0 && (
           <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-500 px-1 text-[11px] font-bold leading-none text-forest-950">
             {qty}
@@ -134,7 +144,7 @@ export function ProductActions({ product }: { product: Product }) {
           router.push("/checkout");
         }}
         aria-label={`Buy ${name} now`}
-        className="inline-flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl bg-gold-400 px-2 text-[clamp(0.875rem,0.82rem+0.2vw,1rem)] font-semibold text-forest-950 sm:rounded-full sm:shadow-sm sm:shadow-gold-600/20 transition-colors hover:bg-gold-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 sm:px-3"
+        className={`inline-flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl bg-gold-400 px-2 ${cardBtnText} font-semibold text-forest-950 sm:rounded-full sm:shadow-sm sm:shadow-gold-600/20 transition-colors hover:bg-gold-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 sm:px-3 lg:px-2 xl:px-3`}
       >
         <span className="truncate">Buy Now</span>
       </button>

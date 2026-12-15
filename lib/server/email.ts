@@ -1,6 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { formatINR } from "../products";
+import { cleanAlertEmail } from "../settings";
 import { SITE_URL } from "../site";
 import type { StoreSettings } from "../types";
 import { getSettings } from "./catalog";
@@ -54,6 +55,13 @@ function later(label: string, fn: () => Promise<void>) {
   });
 }
 
+/** Where shop alerts go: Settings > Order alert email, else the store email. Read fresh, never cached. */
+async function alertEmail() {
+  const { data, error } = await db().from("settings").select("value").eq("key", "store").maybeSingle();
+  if (error) throw new Error(error.message);
+  return cleanAlertEmail(data?.value);
+}
+
 // ---------------------------------------------------------------- layout
 
 const esc = (s: unknown) =>
@@ -101,6 +109,28 @@ export function sendWelcome(customer: { name: string; email: string }) {
     );
     const text = `Welcome, ${first}\n\nThank you for creating your account with ${store.name}. You can now order our ghee, track deliveries and see your orders.\n\nShop: ${SITE_URL}/shop`;
     await send({ to: { email: customer.email, name: customer.name }, subject: `Welcome to ${store.name}`, html, text, replyTo: store.email || undefined });
+  });
+}
+
+// ---------------------------------------------------------------- password reset
+
+/** "Forgot password" email with a link to /reset-password. */
+export function sendPasswordReset(customer: { name: string; email: string }, link: string, minutes: number) {
+  later("password reset", async () => {
+    const { store } = await getSettings();
+    const first = customer.name.split(" ")[0];
+    const subject = `Reset your ${store.name} password`;
+    const html = layout(
+      store,
+      subject,
+      h1("Reset your password") +
+        p(`Hi ${esc(first)}, we received a request to reset the password of your ${esc(store.name)} account.`) +
+        p(`Click the button below to choose a new password. The link works once and expires in ${minutes} minutes.`) +
+        button(link, "Reset Password") +
+        p(`<span style="color:${C.muted};font-size:14px">If you did not ask for this, you can ignore this email. Your password will not change.</span>`),
+    );
+    const text = `Hi ${first},\n\nWe received a request to reset the password of your ${store.name} account.\n\nChoose a new password here (works once, expires in ${minutes} minutes):\n${link}\n\nIf you did not ask for this, ignore this email. Your password will not change.`;
+    await send({ to: { email: customer.email, name: customer.name }, subject, html, text, replyTo: store.email || undefined });
   });
 }
 
@@ -248,7 +278,7 @@ const release = (orderId: string, kind: string) => db().rpc("release_order_email
 
 /**
  * Emails the customer about their order (once per kind). "placed" also tells
- * the shop (Admin > Settings store email) about the new order.
+ * the shop about the new order (Admin > Settings, Order alert email).
  */
 export function sendOrderEmail(orderId: string, kind: OrderEmail) {
   later(`order ${kind}`, async () => {
@@ -274,10 +304,11 @@ export function sendOrderEmail(orderId: string, kind: OrderEmail) {
       }
     }
 
-    if (kind === "placed" && store.email && (await claim(o.id, "admin"))) {
+    const alertTo = kind === "placed" ? await alertEmail() : "";
+    if (alertTo && (await claim(o.id, "admin"))) {
       try {
         const m = adminMail(o);
-        await send({ to: { email: store.email, name: store.name }, subject: m.subject, html: layout(store, m.subject, m.html), text: m.text, replyTo: to || undefined });
+        await send({ to: { email: alertTo, name: store.name }, subject: m.subject, html: layout(store, m.subject, m.html), text: m.text, replyTo: to || undefined });
       } catch (e) {
         await release(o.id, "admin");
         throw e;
@@ -298,8 +329,8 @@ export function sendStatusEmail(orderId: string, status: string) {
  */
 export function sendUnmatchedPaymentAlert(p: { paymentId: string; amountPaise: number; email?: string; contact?: string; orderNumber?: string }) {
   later("unmatched payment", async () => {
-    const { store } = await getSettings();
-    if (!store.email) return;
+    const [{ store }, alertTo] = await Promise.all([getSettings(), alertEmail()]);
+    if (!alertTo) return;
     const amount = formatINR(Math.round(p.amountPaise / 100));
     const subject = `Action needed: payment ${p.paymentId} (${amount}) has no order`;
     const who = [p.email, p.contact].filter(Boolean).map(esc).join(", ");
@@ -311,6 +342,6 @@ export function sendUnmatchedPaymentAlert(p: { paymentId: string; amountPaise: n
       p_("Please refund it from the Razorpay dashboard, or contact the customer and place the order for them.") +
       button("https://dashboard.razorpay.com/app/payments", "Open Razorpay");
     const text = `Razorpay received ${amount} (payment ${p.paymentId}) after the checkout was closed, so no order exists for it.${p.orderNumber ? `\nCheckout: ${p.orderNumber}` : ""}${who ? `\nCustomer: ${[p.email, p.contact].filter(Boolean).join(", ")}` : ""}\nRefund it from the Razorpay dashboard, or place the order by hand.`;
-    await send({ to: { email: store.email, name: store.name }, subject, html: layout(store, subject, html), text });
+    await send({ to: { email: alertTo, name: store.name }, subject, html: layout(store, subject, html), text });
   });
 }

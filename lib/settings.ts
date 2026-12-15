@@ -68,6 +68,16 @@ export function cleanStore(v: unknown): StoreSettings {
   };
 }
 
+/**
+ * Where new-order and payment alerts go. Kept in the same saved "store" value
+ * but never in StoreSettings, which the storefront sends to the browser.
+ * Empty or never set: the store email (the one in the footer).
+ */
+export function cleanAlertEmail(v: unknown): string {
+  const o = obj(v);
+  return (str(o.orderAlertEmail, 120) || str(o.email, 120)).toLowerCase();
+}
+
 export function cleanDelivery(v: unknown): DeliverySettings {
   const o = obj(v);
   return { flatFee: num(o.flatFee, 10_000), freeAbove: num(o.freeAbove), estimate: str(o.estimate, 160) };

@@ -4,13 +4,17 @@ import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/safe-next";
 import {
   checkPassword,
+  createResetToken,
   currentCustomer,
   endCustomerSession,
   hashPassword,
   passwordProblem,
+  readResetToken,
+  RESET_MINUTES,
   startCustomerSession,
 } from "@/lib/server/session";
-import { sendWelcome } from "@/lib/server/email";
+import { emailEnabled, sendPasswordReset, sendWelcome } from "@/lib/server/email";
+import { SITE_URL } from "@/lib/site";
 import { shiprocketEnabled } from "@/lib/server/shiprocket";
 import { syncOpenShipments } from "@/lib/server/shipping";
 import { db } from "@/lib/server/supabase";
@@ -95,23 +99,60 @@ export async function updateProfile(input: { name: string; phone: string }): Pro
   return { ok: true };
 }
 
-export async function changeCustomerPassword(input: { current: string; next: string }): Promise<AuthResult> {
-  const me = await currentCustomer();
-  if (!me) return { ok: false, error: "Please log in again." };
-  const { data } = await db().from("customers").select("password_hash").eq("id", me.id).single();
-  if (!data || !(await checkPassword(String(input.current ?? "").slice(0, 128), data.password_hash))) {
-    return { ok: false, error: "Your current password is not right.", field: "current" };
-  }
-  const pwErr = passwordProblem(String(input.next ?? ""));
-  if (pwErr) return { ok: false, error: pwErr, field: "next" };
-  // Logins from before now stop working (other devices are signed out)...
-  await db()
+// ---------- forgot password ----------
+
+const RESET_GAP_MS = 2 * 60 * 1000; // one email per account every 2 minutes
+
+/**
+ * Emails a reset link if the address belongs to an account. The answer is the
+ * same either way, so the form can't be used to find out who has an account.
+ */
+export async function requestPasswordReset(input: { email: string }): Promise<AuthResult> {
+  const email = clean(input.email, 120).toLowerCase();
+  if (!EMAIL_RE.test(email)) return { ok: false, error: "Enter a valid email address.", field: "email" };
+  if (!emailEnabled()) return { ok: false, error: "We can't send emails right now. Please contact us and we will help you log in." };
+
+  // Claim the send atomically: only if the last one went out over 2 minutes ago.
+  const now = new Date();
+  const cutoff = new Date(now.getTime() - RESET_GAP_MS).toISOString();
+  const { data, error } = await db()
     .from("customers")
-    .update({ password_hash: await hashPassword(input.next), password_changed_at: new Date().toISOString() })
-    .eq("id", me.id);
-  // ...so give this device a fresh one (issued in the same second or later, which still counts).
-  await startCustomerSession(me.id);
+    .update({ reset_sent_at: now.toISOString() })
+    .eq("email", email)
+    .eq("is_blocked", false)
+    .or(`reset_sent_at.is.null,reset_sent_at.lt."${cutoff}"`)
+    .select("id, name, email, password_hash")
+    .maybeSingle();
+  if (error) {
+    console.error("[account] reset request failed", error.message);
+    return { ok: false, error: "Something went wrong. Please try again." };
+  }
+  if (data) {
+    const token = await createResetToken(data.id, data.password_hash);
+    sendPasswordReset({ name: data.name, email: data.email }, `${SITE_URL}/reset-password?token=${encodeURIComponent(token)}`, RESET_MINUTES);
+  }
   return { ok: true };
+}
+
+/** Sets a new password from a reset link, logs out every other device and logs this one in. */
+export async function resetPassword(input: { token: string; password: string }): Promise<AuthResult> {
+  const who = await readResetToken(String(input.token ?? ""));
+  if (!who) return { ok: false, error: "This reset link has expired or was already used. Please ask for a new one." };
+  const password = typeof input.password === "string" ? input.password : "";
+  const pwErr = passwordProblem(password);
+  if (pwErr) return { ok: false, error: pwErr, field: "password" };
+
+  const { error } = await db()
+    .from("customers")
+    .update({ password_hash: await hashPassword(password), password_changed_at: new Date().toISOString(), reset_sent_at: null })
+    .eq("id", who.id);
+  if (error) {
+    console.error("[account] reset failed", error.message);
+    return { ok: false, error: "We could not change your password. Please try again." };
+  }
+  // the session is issued after password_changed_at, so it still counts
+  await startCustomerSession(who.id);
+  redirect("/account");
 }
 
 /** Pulls the latest courier status of the customer's orders on their way. Returns how many changed. */

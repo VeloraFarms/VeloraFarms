@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { adminSettings } from "@/lib/server/admin";
+import { adminOrderAlertEmail, adminSettings } from "@/lib/server/admin";
 import { PageHeader, Skeleton } from "../../_ui/ui";
 import SettingsForm from "./SettingsForm";
 
@@ -18,6 +18,6 @@ export default function SettingsPage() {
 }
 
 async function Form() {
-  const s = await adminSettings();
-  return <SettingsForm settings={s} />;
+  const [s, alertEmail] = await Promise.all([adminSettings(), adminOrderAlertEmail()]);
+  return <SettingsForm settings={s} alertEmail={alertEmail} />;
 }

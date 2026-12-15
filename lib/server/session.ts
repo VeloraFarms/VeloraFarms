@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { SignJWT, jwtVerify } from "jose";
 import { io } from "next/cache";
@@ -69,6 +69,36 @@ export function passwordProblem(pw: string) {
   if (pw.length > 128) return "That password is too long.";
   if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return "Use at least one letter and one number.";
   return null;
+}
+
+// ---------- password reset links ----------
+
+export const RESET_MINUTES = 30;
+
+/**
+ * Ties a reset link to the password it replaces: once the password changes
+ * (by this link or any other way) the link stops working, so it works once.
+ */
+const resetFingerprint = (passwordHash: string) => createHmac("sha256", key()).update(`reset:${passwordHash}`).digest("hex").slice(0, 32);
+
+export async function createResetToken(customerId: string, passwordHash: string) {
+  return new SignJWT({ role: "reset", sub: customerId, fp: resetFingerprint(passwordHash) })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(`${RESET_MINUTES}m`)
+    .sign(key());
+}
+
+/** The customer a reset link is for, if it is unexpired and their password has not changed since. */
+export async function readResetToken(token: string): Promise<{ id: string; name: string; email: string } | null> {
+  const payload = await verify(token.slice(0, 2000));
+  if (payload?.role !== "reset" || typeof payload.sub !== "string" || typeof payload.fp !== "string") return null;
+  const { data } = await db().from("customers").select("id, name, email, password_hash, is_blocked").eq("id", payload.sub).maybeSingle();
+  if (!data || data.is_blocked) return null;
+  const a = Buffer.from(resetFingerprint(data.password_hash));
+  const b = Buffer.from(payload.fp);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  return { id: data.id, name: data.name, email: data.email };
 }
 
 // ---------- admin ----------

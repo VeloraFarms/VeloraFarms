@@ -13,8 +13,9 @@ import { btn, Card, CardTitle, Field, inputCls, textareaCls } from "../../_ui/ui
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
 /** Site settings with a live preview of the page they show up on. */
-export default function SettingsForm({ settings }: { settings: SiteSettings }) {
+export default function SettingsForm({ settings, alertEmail }: { settings: SiteSettings; alertEmail: string }) {
   const [store, setStore] = useState(settings.store);
+  const [alert, setAlert] = useState(alertEmail);
   const [ann, setAnn] = useState(settings.content.announcements);
   const [trust, setTrust] = useState(settings.content.trust);
   const [faqs, setFaqs] = useState(settings.content.faqs);
@@ -51,7 +52,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
     >
       <div className="@container flex flex-col gap-6">
         <div onFocusCapture={focus("contact", "details")}>
-          <StoreForm s={store} setS={setStore} />
+          <StoreForm s={store} setS={setStore} alert={alert} setAlert={setAlert} />
         </div>
         <ContentForm ann={ann} setAnn={setAnn} trust={trust} setTrust={setTrust} faqs={faqs} setFaqs={setFaqs} focus={focus} />
       </div>
@@ -59,7 +60,7 @@ export default function SettingsForm({ settings }: { settings: SiteSettings }) {
   );
 }
 
-function StoreForm({ s, setS }: { s: StoreSettings; setS: Setter<StoreSettings> }) {
+function StoreForm({ s, setS, alert, setAlert }: { s: StoreSettings; setS: Setter<StoreSettings>; alert: string; setAlert: Setter<string> }) {
   const router = useRouter();
   const run = useRunAction();
   const [pending, start] = useTransition();
@@ -73,7 +74,7 @@ function StoreForm({ s, setS }: { s: StoreSettings; setS: Setter<StoreSettings> 
         onSubmit={(e) => {
           e.preventDefault();
           start(async () => {
-            if (await run(() => saveStoreSettings(s), "Store details saved")) router.refresh();
+            if (await run(() => saveStoreSettings(s, alert), "Store details saved")) router.refresh();
           });
         }}
       >
@@ -83,8 +84,15 @@ function StoreForm({ s, setS }: { s: StoreSettings; setS: Setter<StoreSettings> 
         <Field label="Phone" htmlFor="s-phone">
           <input id="s-phone" type="tel" value={s.phone} onChange={set("phone")} maxLength={20} placeholder="+91 98765 43210" className={inputCls} />
         </Field>
-        <Field label="Email" htmlFor="s-email">
+        <Field label="Email" htmlFor="s-email" hint="Shown to customers in the footer and on the Contact page.">
           <input id="s-email" type="email" value={s.email} onChange={set("email")} maxLength={120} className={inputCls} />
+        </Field>
+        <Field
+          label="Order alert email"
+          htmlFor="s-alert"
+          hint="New orders and payment alerts are sent here. Not shown on the site. Leave empty to use the email above."
+        >
+          <input id="s-alert" type="email" value={alert} onChange={(e) => setAlert(e.target.value)} maxLength={120} placeholder={s.email || undefined} className={inputCls} />
         </Field>
         <Field label="Footer line" htmlFor="s-tagline" className="@lg:col-span-2">
           <input id="s-tagline" value={s.tagline} onChange={set("tagline")} maxLength={200} className={inputCls} />

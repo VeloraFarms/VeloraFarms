@@ -8,17 +8,19 @@ import { createCategory, deleteCategory, renameCategory, setCategoryActive, setC
 import { useRunAction } from "../../_ui/Toast";
 import { Badge, btn, Card, EmptyState, inputCls } from "../../_ui/ui";
 
+export type ProductChip = { key: string; name: string; image: string; shown: boolean; sizes: number };
+
 export type CategoryRow = {
   id: string;
   name: string;
   isActive: boolean;
-  products: { key: string; name: string; image: string; shown: boolean; sizes: number }[];
+  products: ProductChip[];
 };
 
 const linkBase = "inline-flex min-h-11 items-center px-2 text-sm font-semibold hover:underline disabled:pointer-events-none disabled:opacity-40";
 const link = `${linkBase} text-forest-700`;
 
-export default function CategoriesManager({ rows: initial }: { rows: CategoryRow[] }) {
+export default function CategoriesManager({ rows: initial, uncategorised }: { rows: CategoryRow[]; uncategorised: ProductChip[] }) {
   const router = useRouter();
   const run = useRunAction();
   const [rows, setRows] = useState(initial);
@@ -90,7 +92,51 @@ export default function CategoriesManager({ rows: initial }: { rows: CategoryRow
           </ol>
         </div>
       )}
+
+      {uncategorised.length > 0 && (
+        <section aria-labelledby="no-cat-title" className="rounded-xl border border-dashed border-gold-500/60 bg-gold-300/10 p-3 sm:p-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 id="no-cat-title" className="text-lg font-semibold leading-snug text-forest-900">
+              Without a category
+            </h2>
+            <Badge tone="grey">
+              {uncategorised.length} {uncategorised.length === 1 ? "product" : "products"}
+            </Badge>
+          </div>
+          <p className="mt-1 text-sm text-ink">
+            These show on the shop under All Ghee only, not in the Type filter. Open a product and pick a category for it in the product editor.
+          </p>
+          <ProductChips products={uncategorised} />
+        </section>
+      )}
     </div>
+  );
+}
+
+/** Links to the products, each with its picture and number of sizes. */
+function ProductChips({ products }: { products: ProductChip[] }) {
+  return (
+    <ul className="mt-2 flex flex-wrap gap-2">
+      {products.map((p) => (
+        <li key={p.key}>
+          <Link
+            href={`/admin/products/${p.key}`}
+            className="flex min-h-11 items-center gap-2 rounded-lg border border-cream-200 bg-white py-1 pl-1 pr-3 text-sm hover:border-forest-700"
+          >
+            <span className="relative size-9 shrink-0 overflow-hidden rounded-md bg-cream-100">
+              <Image src={p.image} alt="" fill sizes="36px" className="object-cover" />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-semibold text-forest-900">{p.name}</span>
+              <span className="block text-xs text-ink-muted">
+                {p.sizes} {p.sizes === 1 ? "size" : "sizes"}
+                {!p.shown && " · hidden"}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -190,27 +236,7 @@ function Row({
           {empty ? (
             <p className="mt-1 text-sm text-ink-muted">No products yet. Choose this category for a product in the product editor.</p>
           ) : (
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {r.products.map((p) => (
-                <li key={p.key}>
-                  <Link
-                    href={`/admin/products/${p.key}`}
-                    className="flex min-h-11 items-center gap-2 rounded-lg border border-cream-200 bg-white py-1 pl-1 pr-3 text-sm hover:border-forest-700"
-                  >
-                    <span className="relative size-9 shrink-0 overflow-hidden rounded-md bg-cream-100">
-                      <Image src={p.image} alt="" fill sizes="36px" className="object-cover" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-semibold text-forest-900">{p.name}</span>
-                      <span className="block text-xs text-ink-muted">
-                        {p.sizes} {p.sizes === 1 ? "size" : "sizes"}
-                        {!p.shown && " · hidden"}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <ProductChips products={r.products} />
           )}
 
           <div className="-ml-2 mt-1 flex flex-wrap items-center">
@@ -234,21 +260,24 @@ function Row({
             </button>
             {moveBtn(index - 1, "Move Up", `${link} sm:hidden`)}
             {moveBtn(index + 1, "Move Down", `${link} sm:hidden`)}
-            {empty && (
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => {
-                  if (!confirm(`Delete the category "${r.name}"?`)) return;
-                  start(async () => {
-                    if (await run(() => deleteCategory(r.id), "Category deleted")) router.refresh();
-                  });
-                }}
-                className={`${linkBase} text-red-700`}
-              >
-                Delete
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                const n = r.products.length;
+                const warning = empty
+                  ? `Delete the category "${r.name}"?`
+                  : `Delete the category "${r.name}"?\n\nIts ${n} ${n === 1 ? "product is" : "products are"} not deleted. ${n === 1 ? "It stays" : "They stay"} on the shop under All Ghee, without a category, until you pick a new one in the product editor.`;
+                if (!confirm(warning)) return;
+                start(async () => {
+                  if (await run(() => deleteCategory(r.id), "Category deleted")) router.refresh();
+                });
+              }}
+              className={`${linkBase} text-red-700`}
+              aria-label={`Delete ${r.name}`}
+            >
+              Delete
+            </button>
           </div>
         </div>
 

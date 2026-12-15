@@ -9,6 +9,7 @@ import PageEditor from "./PageEditor";
 const TABS: { key: PageKey; label: string }[] = [
   { key: "home", label: "Home" },
   { key: "about", label: "About" },
+  { key: "benefits", label: "Benefits" },
   { key: "shop", label: "Shop" },
   { key: "contact", label: "Contact" },
   { key: "policies", label: "Policies" },

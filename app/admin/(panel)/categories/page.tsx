@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { adminCategories } from "@/lib/server/admin";
+import { adminCategories, type AdminProductGroup } from "@/lib/server/admin";
 import { PageHeader, Skeleton } from "../../_ui/ui";
-import CategoriesManager, { type CategoryRow } from "./CategoriesManager";
+import CategoriesManager, { type CategoryRow, type ProductChip } from "./CategoriesManager";
 
 export const metadata: Metadata = { title: "Categories" };
 
@@ -21,18 +21,19 @@ export default function CategoriesPage() {
 }
 
 async function Categories() {
-  const list = await adminCategories();
+  const { list, uncategorised } = await adminCategories();
+  const toChip = (g: AdminProductGroup): ProductChip => ({
+    key: g.key,
+    name: g.group?.name ?? g.variants[0].name,
+    image: g.variants[0].image,
+    shown: g.group ? g.group.isActive : g.variants[0].isActive,
+    sizes: g.variants.length,
+  });
   const rows: CategoryRow[] = list.map(({ category: c, products }) => ({
     id: c.id,
     name: c.name,
     isActive: c.isActive,
-    products: products.map((g) => ({
-      key: g.key,
-      name: g.group?.name ?? g.variants[0].name,
-      image: g.variants[0].image,
-      shown: g.group ? g.group.isActive : g.variants[0].isActive,
-      sizes: g.variants.length,
-    })),
+    products: products.map(toChip),
   }));
-  return <CategoriesManager rows={rows} />;
+  return <CategoriesManager rows={rows} uncategorised={uncategorised.map(toChip)} />;
 }

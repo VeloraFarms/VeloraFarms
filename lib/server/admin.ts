@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cleanPage, PAGE_KEYS } from "../pages";
-import { cleanContent, cleanDelivery, cleanStore } from "../settings";
+import { cleanAlertEmail, cleanContent, cleanDelivery, cleanStore } from "../settings";
 import type { Category, Coupon, Order, OrderStatus, PageContent, Product, SiteSettings } from "../types";
 import { PRODUCT_COLUMNS, toCategory, toCoupon, toOrder, toProduct } from "./mappers";
 import { expireUnpaidOrders } from "./razorpay";
@@ -206,14 +206,25 @@ export async function adminProductGroups(): Promise<AdminProductGroup[]> {
   return groupRows(groups, products);
 }
 
-/** Every category in shop order with the products in it, for the Categories page. */
-export async function adminCategories(): Promise<{ category: Category; products: AdminProductGroup[] }[]> {
+/**
+ * Every category in shop order with the products in it, for the Categories
+ * page, plus the products that have no category (e.g. after one was deleted).
+ */
+export async function adminCategories(): Promise<{
+  list: { category: Category; products: AdminProductGroup[] }[];
+  uncategorised: AdminProductGroup[];
+}> {
   const { cats, groups, products } = await readCatalogue(await admin());
   const all = groupRows(groups, products);
-  return cats.map((category) => ({
-    category,
-    products: all.filter((g) => (g.group ? g.group.categoryId : g.variants[0].categoryId) === category.id),
-  }));
+  const catOf = (g: AdminProductGroup) => (g.group ? g.group.categoryId : g.variants[0].categoryId);
+  const ids = new Set(cats.map((c) => c.id));
+  return {
+    list: cats.map((category) => ({ category, products: all.filter((g) => catOf(g) === category.id) })),
+    uncategorised: all.filter((g) => {
+      const c = catOf(g);
+      return !c || !ids.has(c);
+    }),
+  };
 }
 
 /**
@@ -454,6 +465,13 @@ export async function adminSettings(): Promise<SiteSettings> {
   const rows = must(await sb.from("settings").select("key, value"));
   const get = (k: string) => rows.find((r) => r.key === k)?.value;
   return { store: cleanStore(get("store")), delivery: cleanDelivery(get("delivery")), content: cleanContent(get("content")) };
+}
+
+/** Where new-order alerts go (Settings > Store details), the store email if not set. */
+export async function adminOrderAlertEmail(): Promise<string> {
+  const sb = await admin();
+  const { data } = await sb.from("settings").select("value").eq("key", "store").maybeSingle();
+  return cleanAlertEmail(data?.value);
 }
 
 /** Every page's content as saved (no cache), for the page editors and the preview. */

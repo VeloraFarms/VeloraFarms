@@ -45,7 +45,7 @@ const updater =
   <S extends keyof T>(k: S, patch: Partial<T[S]>) =>
     set((v) => ({ ...v, [k]: { ...v[k], ...patch } }));
 
-const LIVE_PATH: Record<PageKey, string> = { home: "/", about: "/about", shop: "/shop", contact: "/contact", policies: "/shipping-policy" };
+const LIVE_PATH: Record<PageKey, string> = { home: "/", about: "/about", benefits: "/benefits", shop: "/shop", contact: "/contact", policies: "/shipping-policy" };
 
 export default function PageEditor({ page, pages }: { page: PageKey; pages: PageContent }) {
   switch (page) {
@@ -53,6 +53,8 @@ export default function PageEditor({ page, pages }: { page: PageKey; pages: Page
       return <HomeEditor pages={pages} />;
     case "about":
       return <AboutEditor pages={pages} />;
+    case "benefits":
+      return <BenefitsEditor pages={pages} />;
     case "shop":
       return <ShopEditor pages={pages} />;
     case "contact":
@@ -328,6 +330,72 @@ function AboutEditor({ pages }: { pages: PageContent }) {
         <Text label="Text" value={a.cta.text} max={800} rows={2} optional onChange={(text) => up("cta", { text })} />
         <CtaInput label="First button" value={a.cta.primary} onChange={(primary) => up("cta", { primary })} />
         <CtaInput label="Second button" value={a.cta.secondary} onChange={(secondary) => up("cta", { secondary })} />
+      </Section>
+    </Layout>
+  );
+}
+
+/* ================================================================= benefits */
+
+function BenefitsEditor({ pages }: { pages: PageContent }) {
+  const draft = usePageDraft("benefits", pages.benefits);
+  const b = draft.value;
+  const up = updater(draft.setValue);
+  const D = DEFAULT_PAGES.benefits;
+  const [section, setSection] = useState("hero");
+  const column = (k: "bilona" | "regular", patch: Partial<typeof b.compare.bilona>) => up("compare", { [k]: { ...b.compare[k], ...patch } });
+
+  return (
+    <Layout pageKey="benefits" pages={pages} draft={draft} view="benefits" section={section}>
+      <Section id="hero" title="Top section" hint="Headline, text and photo" onFocusSection={setSection} defaultOpen>
+        <Text label="Small line above the headline" value={b.hero.eyebrow} max={60} optional onChange={(eyebrow) => up("hero", { eyebrow })} />
+        <Text label="Headline" value={b.hero.title} max={120} onChange={(title) => up("hero", { title })} />
+        <Text label="Text" value={b.hero.text} max={1200} rows={4} optional onChange={(text) => up("hero", { text })} />
+        <Picture label="Picture" value={b.hero.image} fallback={D.hero.image} onChange={(image) => up("hero", { image })} />
+        <Text label="Picture description" value={b.hero.imageAlt} max={200} onChange={(imageAlt) => up("hero", { imageAlt })} />
+      </Section>
+
+      <Section id="benefits" title="Benefits" hint="Cards with icons" onFocusSection={setSection} show={b.benefits.show} onShow={(show) => up("benefits", { show })}>
+        <Text label="Small line above the title" value={b.benefits.eyebrow} max={60} optional onChange={(eyebrow) => up("benefits", { eyebrow })} />
+        <Text label="Title" value={b.benefits.title} max={120} onChange={(title) => up("benefits", { title })} />
+        <Text label="Text under the title" value={b.benefits.sub} max={800} rows={2} optional onChange={(sub) => up("benefits", { sub })} />
+        <IconItems items={b.benefits.items} onChange={(items) => up("benefits", { items })} max={12} addLabel="Add Benefit" />
+      </Section>
+
+      <Section id="compare" title="Comparison" hint="Bilona ghee next to regular ghee" onFocusSection={setSection} show={b.compare.show} onShow={(show) => up("compare", { show })}>
+        <Text label="Small line above the title" value={b.compare.eyebrow} max={60} optional onChange={(eyebrow) => up("compare", { eyebrow })} />
+        <Text label="Title" value={b.compare.title} max={120} onChange={(title) => up("compare", { title })} />
+        <Text label="Text under the title" value={b.compare.sub} max={800} rows={2} optional onChange={(sub) => up("compare", { sub })} />
+        <Text label="Our ghee: title" value={b.compare.bilona.title} max={120} onChange={(title) => column("bilona", { title })} />
+        <Text label="Our ghee: points" value={b.compare.bilona.points.join("\n")} max={1600} rows={5} hint="One per line." onChange={(t) => column("bilona", { points: t.split("\n") })} />
+        <Text label="Regular ghee: title" value={b.compare.regular.title} max={120} onChange={(title) => column("regular", { title })} />
+        <Text label="Regular ghee: points" value={b.compare.regular.points.join("\n")} max={1600} rows={5} hint="One per line." onChange={(t) => column("regular", { points: t.split("\n") })} />
+      </Section>
+
+      <Section id="uses" title="Everyday use" hint="Ways to use ghee" onFocusSection={setSection} show={b.uses.show} onShow={(show) => up("uses", { show })}>
+        <Text label="Small line above the title" value={b.uses.eyebrow} max={60} optional onChange={(eyebrow) => up("uses", { eyebrow })} />
+        <Text label="Title" value={b.uses.title} max={120} onChange={(title) => up("uses", { title })} />
+        <Text label="Text under the title" value={b.uses.sub} max={800} rows={2} optional onChange={(sub) => up("uses", { sub })} />
+        <IconItems items={b.uses.items} onChange={(items) => up("uses", { items })} max={8} addLabel="Add Card" />
+      </Section>
+
+      <Section id="note" title="Small print" hint="Health note under the cards" onFocusSection={setSection}>
+        <Text
+          label="Note"
+          value={b.note}
+          max={800}
+          rows={3}
+          optional
+          hint="Keep a line saying this is not medical advice, since the page talks about health."
+          onChange={(note) => draft.setValue((v) => ({ ...v, note }))}
+        />
+      </Section>
+
+      <Section id="cta" title="Closing banner" hint="Green band with two buttons" onFocusSection={setSection} show={b.cta.show} onShow={(show) => up("cta", { show })}>
+        <Text label="Title" value={b.cta.title} max={120} onChange={(title) => up("cta", { title })} />
+        <Text label="Text" value={b.cta.text} max={800} rows={2} optional onChange={(text) => up("cta", { text })} />
+        <CtaInput label="First button" value={b.cta.primary} onChange={(primary) => up("cta", { primary })} />
+        <CtaInput label="Second button" value={b.cta.secondary} onChange={(secondary) => up("cta", { secondary })} />
       </Section>
     </Layout>
   );

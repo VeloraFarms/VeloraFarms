@@ -10,6 +10,7 @@ import { SiteFooter, TopBar } from "@/components/site-chrome";
 import { SiteDataProvider } from "@/components/site-data";
 import { StoreProvider } from "@/components/store";
 import { AboutView } from "@/components/views/about-view";
+import { BenefitsView } from "@/components/views/benefits-view";
 import { ContactView } from "@/components/views/contact-view";
 import { HomeView } from "@/components/views/home-view";
 import { ProductView } from "@/components/views/product-view";
@@ -33,7 +34,7 @@ export type PreviewData = {
   /** all sizes of the product being edited; they replace its saved sizes */
   group?: Product[];
 };
-export type PreviewView = "home" | "about" | "shop" | "contact" | PolicyKey | "product";
+export type PreviewView = "home" | "about" | "benefits" | "shop" | "contact" | PolicyKey | "product";
 
 export type PreviewMessage =
   | { type: "vf-preview:data"; data: Partial<PreviewData> }
@@ -128,6 +129,9 @@ export default function PreviewClient({ initial }: { initial: PreviewData }) {
       break;
     case "about":
       body = <AboutView about={pages.about} steps={pages.home.process.steps} />;
+      break;
+    case "benefits":
+      body = <BenefitsView page={pages.benefits} />;
       break;
     case "shop":
       body = <ShopView shop={pages.shop} trust={settings.content.trust} />;

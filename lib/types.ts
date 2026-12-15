@@ -133,6 +133,16 @@ export type AboutContent = {
   cta: { show: boolean; title: string; text: string; primary: Cta; secondary: Cta };
 };
 
+export type BenefitsContent = {
+  hero: { eyebrow: string; title: string; text: string; image: string; imageAlt: string };
+  benefits: { show: boolean; eyebrow: string; title: string; sub: string; items: IconItem[] };
+  compare: { show: boolean; eyebrow: string; title: string; sub: string; bilona: { title: string; points: string[] }; regular: { title: string; points: string[] } };
+  uses: { show: boolean; eyebrow: string; title: string; sub: string; items: IconItem[] };
+  /** small print under the page: general information, not medical advice */
+  note: string;
+  cta: { show: boolean; title: string; text: string; primary: Cta; secondary: Cta };
+};
+
 export type ShopContent = {
   header: { eyebrow: string; title: string; sub: string };
   showTrust: boolean;
@@ -156,6 +166,7 @@ export type PoliciesContent = { updated: string } & Record<PolicyKey, PolicyDoc>
 export type PageContent = {
   home: HomeContent;
   about: AboutContent;
+  benefits: BenefitsContent;
   shop: ShopContent;
   contact: ContactContent;
   policies: PoliciesContent;

@@ -154,6 +154,76 @@ export const DEFAULT_PAGES: PageContent = {
     },
   },
 
+  benefits: {
+    hero: {
+      eyebrow: "Why Bilona Ghee",
+      title: "The Goodness of Pure Bilona Ghee",
+      text: "For generations, Indian kitchens have trusted ghee for taste, strength and nourishment. Our hand-churned A2 Bilona ghee is made the slow, traditional way, so it keeps the natural aroma, grainy texture and goodness that made ghee a part of every home.",
+      image: "/images/ghee-pour.png",
+      imageAlt: "Wooden spoon pouring golden ghee into a wooden bowl, with green leaves on a jute cloth",
+    },
+    benefits: {
+      show: true,
+      eyebrow: "Benefits",
+      title: "More Than Just Ghee",
+      sub: "A spoonful of pure ghee in your daily meals brings flavour and nourishment together.",
+      items: [
+        { icon: "shield", title: "Supports Digestion", text: "Ghee is traditionally taken with meals to help digestion and keep the stomach light and comfortable." },
+        { icon: "heart", title: "Source of Healthy Fats", text: "Rich in natural fats that give lasting energy and help the body absorb vitamins A, D, E and K." },
+        { icon: "bolt", title: "Boosts Immunity", text: "Valued in Ayurveda for building strength and supporting the body's natural defences, especially in winter." },
+        { icon: "brain", title: "Good for Brain Health", text: "Traditionally given to growing children and elders as nourishment for the mind and memory." },
+        { icon: "flame", title: "Great for Everyday Cooking", text: "A high smoke point makes it ideal for tadka, frying and roasting without burning or breaking down." },
+        { icon: "lotus", title: "Traditional Nourishment", text: "Used for centuries in Indian homes for strong bones, healthy skin and overall wellbeing." },
+      ],
+    },
+    compare: {
+      show: true,
+      eyebrow: "The Difference",
+      title: "Bilona Ghee vs Regular Ghee",
+      sub: "Not all ghee is made the same way. Here is what makes Bilona ghee special.",
+      bilona: {
+        title: "Farmly Farms Bilona Ghee",
+        points: [
+          "Made from curd, hand-churned with a wooden bilona",
+          "From the milk of our own desi cows and buffaloes",
+          "Slow-cooked on a low flame in small batches",
+          "Grainy texture, golden colour and rich aroma",
+          "No preservatives, colours or added flavours",
+        ],
+      },
+      regular: {
+        title: "Regular Market Ghee",
+        points: [
+          "Usually made directly from cream or malai",
+          "Milk collected from many unknown sources",
+          "Made fast in large machines",
+          "Smooth, flat texture and lighter aroma",
+          "May be blended or processed for longer shelf life",
+        ],
+      },
+    },
+    uses: {
+      show: true,
+      eyebrow: "Everyday Use",
+      title: "Simple Ways to Enjoy Ghee",
+      sub: "A little goes a long way. Add a spoonful to the food you already love.",
+      items: [
+        { icon: "flame", title: "Tadka for Dal & Sabzi", text: "Temper jeera, hing and spices in ghee for a rich, homely flavour." },
+        { icon: "sprout", title: "On Rotis & Parathas", text: "Spread a little ghee on hot rotis or cook parathas in it." },
+        { icon: "bowl", title: "With Rice & Khichdi", text: "A spoon of ghee on warm rice or khichdi makes it wholesome." },
+        { icon: "star", title: "Sweets & Halwa", text: "Laddoos, halwa and festive sweets taste best made in pure ghee." },
+      ],
+    },
+    note: "The benefits above are based on traditional use and general nutrition information. They are not medical advice. If you have a health condition or follow a special diet, please speak to your doctor.",
+    cta: {
+      show: true,
+      title: "Bring Home Pure Bilona Ghee",
+      text: "Buffalo, A2 cow and A2 Gir cow ghee, hand-churned on our farm in Kemthal, Aligarh.",
+      primary: { label: "Shop Ghee", href: "/shop" },
+      secondary: { label: "Our Story", href: "/about" },
+    },
+  },
+
   shop: {
     header: {
       eyebrow: "Our Collection",
@@ -369,6 +439,21 @@ const SPECS: Record<PageKey, Spec> = {
     values: obj({ show: bool, eyebrow: E, title: T, sub: P, items: list(iconItem, 8) }),
     story: obj({ show: bool, eyebrow: E, title: T, text: str(3000), note: str(120), image: img, imageAlt: ALT }),
     process: obj({ show: bool, eyebrow: E, title: T }),
+    cta: obj({ show: bool, title: T, text: P, primary: cta, secondary: cta }),
+  }),
+  benefits: obj({
+    hero: obj({ eyebrow: E, title: T, text: str(1200), image: img, imageAlt: ALT }),
+    benefits: obj({ show: bool, eyebrow: E, title: T, sub: P, items: list(iconItem, 12) }),
+    compare: obj({
+      show: bool,
+      eyebrow: E,
+      title: T,
+      sub: P,
+      bilona: obj({ title: T, points: list(str(160), 10) }),
+      regular: obj({ title: T, points: list(str(160), 10) }),
+    }),
+    uses: obj({ show: bool, eyebrow: E, title: T, sub: P, items: list(iconItem, 8) }),
+    note: P,
     cta: obj({ show: bool, title: T, text: P, primary: cta, secondary: cta }),
   }),
   shop: obj({

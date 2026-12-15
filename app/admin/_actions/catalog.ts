@@ -228,18 +228,16 @@ export async function setCategoryActive(id: string, active: boolean): Promise<Ac
   });
 }
 
-/** Deletes a category that has no products left in it. */
+/**
+ * Deletes a category. Its products are kept: the database clears their
+ * category (on delete set null), so they stay on the shop under All Ghee,
+ * out of the Type filter, until they are given a new one in the product editor.
+ */
 export async function deleteCategory(id: string): Promise<ActionResult> {
   return attempt(async () => {
     await requireAdmin();
     if (!UUID_RE.test(id)) return fail("Category not found.");
-    const sb = db();
-    const [{ count: groups }, { count: lone }] = await Promise.all([
-      sb.from("product_groups").select("id", { count: "exact", head: true }).eq("category_id", id),
-      sb.from("products").select("id", { count: "exact", head: true }).eq("category_id", id).is("group_id", null),
-    ]);
-    if ((groups ?? 0) + (lone ?? 0) > 0) return fail("This category still has products. Move them to another category in the product editor first.");
-    must(await sb.from("categories").delete().eq("id", id).select("id").single());
+    must(await db().from("categories").delete().eq("id", id).select("id").single());
     refreshShop("catalog");
     return { ok: true };
   });

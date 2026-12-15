@@ -106,6 +106,8 @@ create table if not exists public.customers (
   created_at           timestamptz not null default now(),
   last_login_at        timestamptz
 );
+-- when the last "forgot password" email went out (one every 2 minutes per account)
+alter table public.customers add column if not exists reset_sent_at timestamptz;
 
 -- ---------- coupons ----------
 create table if not exists public.coupons (
@@ -240,7 +242,7 @@ create table if not exists public.settings (
 -- store/delivery/content = site settings; the rest = page content (Admin > Pages)
 alter table public.settings drop constraint if exists settings_key_check;
 alter table public.settings add constraint settings_key_check
-  check (key in ('store', 'delivery', 'content', 'home', 'about', 'shop', 'contact', 'policies'));
+  check (key in ('store', 'delivery', 'content', 'home', 'about', 'benefits', 'shop', 'contact', 'policies'));
 
 -- ---------- triggers ----------
 drop trigger if exists categories_touch on public.categories;

@@ -8,7 +8,7 @@ import { POLICY_KEYS } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Preview" };
 
-const VIEWS: PreviewView[] = ["home", "about", "shop", "contact", "product", ...POLICY_KEYS];
+const VIEWS: PreviewView[] = ["home", "about", "benefits", "shop", "contact", "product", ...POLICY_KEYS];
 
 /**
  * The live preview shown inside the admin editors (in an iframe). It renders the
