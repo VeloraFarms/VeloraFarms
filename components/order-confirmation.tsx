@@ -103,9 +103,16 @@ export function OrderConfirmation() {
               </dd>
             </div>
             <div className="flex justify-between text-lg">
-              <dt className="font-semibold text-forest-900">Total (Cash on Delivery)</dt>
+              <dt className="font-semibold text-forest-900">
+                Total ({order.payment === "Online" ? "Paid online" : "Cash on Delivery"})
+              </dt>
               <dd className="font-bold tabular-nums text-forest-900">{formatINR(order.total)}</dd>
             </div>
+            {order.payment === "Online" && order.paymentId && (
+              <p className="text-sm text-ink-muted">
+                Payment ID <span className="select-all font-mono">{order.paymentId}</span>
+              </p>
+            )}
           </dl>
         </section>
 

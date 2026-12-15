@@ -197,11 +197,17 @@ export type Order = {
   total: number;
   paymentMethod: "COD" | "Online";
   paymentStatus: "Pending" | "Paid" | "Refunded";
+  razorpayPaymentId: string | null;
   status: OrderStatus;
   adminNote: string;
   courierName: string;
   awbCode: string;
   trackingUrl: string;
+  /** Shiprocket booking: its ids, its latest status and the pickup date */
+  shiprocketOrderId: string | null;
+  shiprocketShipmentId: string | null;
+  shipmentStatus: string | null;
+  pickupDate: string | null;
   shippedAt: string | null;
   deliveredAt: string | null;
   createdAt: string;

@@ -7,6 +7,7 @@ import { OrderInvoice } from "@/components/order-invoice";
 import { formatINR } from "@/lib/products";
 import { adminOrder, adminOrdersByPhone } from "@/lib/server/admin";
 import { getSettings } from "@/lib/server/catalog";
+import { shiprocketEnabled } from "@/lib/server/shiprocket";
 import {
   Badge,
   Card,
@@ -129,10 +130,16 @@ async function OrderView({
                 <div className="flex justify-between text-sm">
                   <dt className="text-ink-muted">Payment</dt>
                   <dd>
-                    {o.paymentMethod === "COD" ? "Cash on Delivery" : "Online"}{" "}
+                    {o.paymentMethod === "COD" ? "Cash on Delivery" : "Online (Razorpay)"}{" "}
                     · {o.paymentStatus}
                   </dd>
                 </div>
+                {o.razorpayPaymentId && (
+                  <div className="flex justify-between gap-3 text-sm">
+                    <dt className="text-ink-muted">Razorpay payment ID</dt>
+                    <dd className="select-all break-all text-right font-mono">{o.razorpayPaymentId}</dd>
+                  </div>
+                )}
               </dl>
             </Card>
 
@@ -220,7 +227,8 @@ async function OrderView({
           </div>
 
           <div className="print:hidden">
-            <OrderPanel order={o} />
+            {/* key: new tracking from Shiprocket refills the form */}
+            <OrderPanel key={`${o.status}-${o.awbCode}-${o.courierName}`} order={o} shiprocket={shiprocketEnabled()} />
           </div>
         </div>
       </div>

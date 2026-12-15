@@ -1,5 +1,6 @@
 "use server";
 
+import { sendStatusEmail } from "@/lib/server/email";
 import { requireAdmin } from "@/lib/server/session";
 import { db, must } from "@/lib/server/supabase";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/types";
@@ -14,6 +15,7 @@ export async function setOrderStatus(id: string, status: OrderStatus): Promise<A
     if (!ORDER_STATUSES.includes(status)) return fail("Unknown status.");
     const { error } = await db().rpc("set_order_status", { p_order: id, p_status: status });
     if (error) throw new Error(error.message);
+    sendStatusEmail(id, status);
     // cancelling or reopening changes stock (and maybe a coupon's uses)
     refreshShop("catalog", "coupons");
     return { ok: true };
@@ -40,6 +42,7 @@ export async function saveShipping(id: string, input: { courierName: string; awb
       if (data && (data.status === "Confirmed" || data.status === "Processing")) {
         const { error } = await db().rpc("set_order_status", { p_order: id, p_status: "Shipped" });
         if (error) throw new Error(error.message);
+        sendStatusEmail(id, "Shipped");
       }
     }
     return { ok: true };

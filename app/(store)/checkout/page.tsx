@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { CheckoutForm, type CheckoutPrefill } from "@/components/checkout-form";
 import { PageHeader } from "@/components/ui";
 import { getCheckoutCoupons, getSettings } from "@/lib/server/catalog";
+import { razorpayEnabled } from "@/lib/server/razorpay";
 import { currentCustomer } from "@/lib/server/session";
 import { shippingText } from "@/lib/products";
 
@@ -19,7 +20,7 @@ export default async function CheckoutPage() {
       <PageHeader
         crumbs={[{ href: "/", label: "Home" }, { href: "/shop", label: "Shop" }, { label: "Checkout" }]}
         title="Checkout"
-        sub={`${shippingText(delivery)}. Pay by cash or UPI when your ghee arrives.`}
+        sub={`${shippingText(delivery)}. ${razorpayEnabled() ? "Pay online, or by cash or UPI when your ghee arrives." : "Pay by cash or UPI when your ghee arrives."}`}
       />
       <div className="container-main section-y">
         <Suspense fallback={<div aria-busy="true" className="min-h-[60vh] animate-pulse rounded-2xl bg-cream-100" />}>
@@ -45,5 +46,5 @@ async function Checkout() {
     state: a.state,
     pincode: a.pincode,
   };
-  return <CheckoutForm prefill={prefill} coupons={coupons} />;
+  return <CheckoutForm prefill={prefill} coupons={coupons} onlinePayment={razorpayEnabled()} />;
 }

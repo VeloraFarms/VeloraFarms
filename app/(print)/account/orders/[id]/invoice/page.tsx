@@ -37,7 +37,7 @@ async function Invoice({ params }: Pick<PageProps<"/account/orders/[id]/invoice"
 
   // only the customer's own orders
   const [{ data }, { store }] = await Promise.all([
-    db().from("orders").select("*").eq("id", id).eq("customer_id", me.id).maybeSingle(),
+    db().from("placed_orders").select("*").eq("id", id).eq("customer_id", me.id).maybeSingle(),
     getSettings(),
   ]);
   if (!data) notFound();

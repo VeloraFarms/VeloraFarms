@@ -5,6 +5,7 @@ import { cleanPage, PAGE_KEYS } from "../pages";
 import { cleanContent, cleanDelivery, cleanStore } from "../settings";
 import type { Category, Coupon, Order, OrderStatus, PageContent, Product, SiteSettings } from "../types";
 import { PRODUCT_COLUMNS, toCategory, toCoupon, toOrder, toProduct } from "./mappers";
+import { expireUnpaidOrders } from "./razorpay";
 import { currentAdmin } from "./session";
 import { db, must } from "./supabase";
 
@@ -28,8 +29,10 @@ export type Badges = { orders: number; reviews: number; inquiries: number; lowSt
 
 export async function adminBadges(): Promise<Badges> {
   const sb = await admin();
+  // give back the stock held by online orders that were never paid
+  await expireUnpaidOrders();
   const [orders, reviews, inquiries, prods] = await Promise.all([
-    sb.from("orders").select("id", { count: "exact", head: true }).eq("status", "Confirmed"),
+    sb.from("placed_orders").select("id", { count: "exact", head: true }).eq("status", "Confirmed"),
     sb.from("reviews").select("id", { count: "exact", head: true }).eq("status", "pending"),
     sb.from("inquiries").select("id", { count: "exact", head: true }).eq("status", "unresolved"),
     sb.from("products").select("stock, low_stock_at").eq("is_active", true),
@@ -47,12 +50,12 @@ export async function adminOverview() {
   const { today, month, dayMs } = istStarts();
   const since14 = new Date(dayMs - 13 * 24 * 60 * 60 * 1000).toISOString();
   const [monthRows, recent, counts, customers, products, older] = await Promise.all([
-    sb.from("orders").select("total, status, created_at, items").gte("created_at", month),
-    sb.from("orders").select("*").order("created_at", { ascending: false }).limit(20),
-    sb.from("orders").select("status"),
+    sb.from("placed_orders").select("total, status, created_at, items").gte("created_at", month),
+    sb.from("placed_orders").select("*").order("created_at", { ascending: false }).limit(20),
+    sb.from("placed_orders").select("status"),
     sb.from("customers").select("id", { count: "exact", head: true }),
     sb.from("products").select(PRODUCT_COLUMNS).order("stock"),
-    sb.from("orders").select("total, status, created_at").gte("created_at", since14).lt("created_at", month),
+    sb.from("placed_orders").select("total, status, created_at").gte("created_at", since14).lt("created_at", month),
   ]);
   const live = (r: { status: string }) => r.status !== "Cancelled";
   const monthOrders = must(monthRows).filter(live);
@@ -107,7 +110,7 @@ export async function adminOrders(opts: { status?: string; q?: string; page?: nu
   const sb = await admin();
   const page = Math.max(1, opts.page ?? 1);
   let query = sb
-    .from("orders")
+    .from("placed_orders")
     .select("*", { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * ORDERS_PER_PAGE, page * ORDERS_PER_PAGE - 1);
@@ -125,7 +128,7 @@ export async function adminOrders(opts: { status?: string; q?: string; page?: nu
 
 export async function adminOrderCounts(): Promise<Record<OrderStatus | "all" | "open", number>> {
   const sb = await admin();
-  const rows = must(await sb.from("orders").select("status"));
+  const rows = must(await sb.from("placed_orders").select("status"));
   const c = { all: rows.length, open: 0, Confirmed: 0, Processing: 0, Shipped: 0, Delivered: 0, Cancelled: 0 };
   for (const r of rows) {
     c[r.status as OrderStatus] += 1;
@@ -136,14 +139,14 @@ export async function adminOrderCounts(): Promise<Record<OrderStatus | "all" | "
 
 export async function adminOrder(id: string): Promise<Order | null> {
   const sb = await admin();
-  const { data } = await sb.from("orders").select("*").eq("id", id).maybeSingle();
+  const { data } = await sb.from("placed_orders").select("*").eq("id", id).maybeSingle();
   return data ? toOrder(data) : null;
 }
 
 /** Earlier orders from the same phone number (to spot repeat customers). */
 export async function adminOrdersByPhone(phone: string, exceptId?: string) {
   const sb = await admin();
-  let q = sb.from("orders").select("id, order_number, total, status, created_at").eq("phone", phone);
+  let q = sb.from("placed_orders").select("id, order_number, total, status, created_at").eq("phone", phone);
   if (exceptId) q = q.neq("id", exceptId);
   const rows = must(await q.order("created_at", { ascending: false }).limit(10));
   return rows.map((r) => ({ id: r.id, orderNumber: r.order_number, total: r.total, status: r.status as OrderStatus, createdAt: r.created_at }));
@@ -301,7 +304,7 @@ export async function adminCustomer(id: string): Promise<AdminCustomerDetail | n
   const { data: c } = await sb.from("customers").select("id, name, email, phone, address, is_blocked, created_at, last_login_at").eq("id", id).maybeSingle();
   if (!c) return null;
   const [orders, reviews] = await Promise.all([
-    sb.from("orders").select("id, order_number, total, status, created_at, items").eq("customer_id", id).order("created_at", { ascending: false }).limit(100),
+    sb.from("placed_orders").select("id, order_number, total, status, created_at, items").eq("customer_id", id).order("created_at", { ascending: false }).limit(100),
     sb.from("reviews").select("id, rating, status, created_at, product:products(name, size_label)").eq("customer_id", id).order("created_at", { ascending: false }).limit(50),
   ]);
   const orderList = must(orders).map((o) => ({
@@ -341,7 +344,7 @@ export async function adminCustomers(q?: string): Promise<AdminCustomer[]> {
   let query = sb.from("customers").select("id, name, email, phone, is_blocked, created_at, last_login_at").order("created_at", { ascending: false }).limit(500);
   const s = q?.trim().replace(/[%,()*]/g, " ").trim();
   if (s) query = query.or(`name.ilike.%${s}%,email.ilike.%${s}%,phone.ilike.%${s}%`);
-  const [custs, orders] = await Promise.all([query, sb.from("orders").select("customer_id, total, status").not("customer_id", "is", null)]);
+  const [custs, orders] = await Promise.all([query, sb.from("placed_orders").select("customer_id, total, status").not("customer_id", "is", null)]);
   const stats = new Map<string, { n: number; spent: number }>();
   for (const o of must(orders)) {
     if (o.status === "Cancelled") continue;

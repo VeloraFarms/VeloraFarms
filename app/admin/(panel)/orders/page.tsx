@@ -3,7 +3,11 @@ import Link from "next/link";
 import { RowLink } from "../../_ui/RowLink";
 import { Suspense } from "react";
 import { formatINR } from "@/lib/products";
+import { ShipmentSync } from "@/components/shipment-sync";
 import { adminOrderCounts, adminOrders, ORDERS_PER_PAGE } from "@/lib/server/admin";
+import { shiprocketEnabled } from "@/lib/server/shiprocket";
+import { shipSyncAll } from "../../_actions/shipping";
+import SyncShipmentsButton from "./SyncShipmentsButton";
 import { Badge, btn, EmptyState, FilterTabs, formatDate, inputCls, orderStatusTone, PageHeader, Skeleton } from "../../_ui/ui";
 
 const jars = (n: number) => `${n} ${n === 1 ? "jar" : "jars"}`;
@@ -13,7 +17,11 @@ export const metadata: Metadata = { title: "Orders" };
 export default function OrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   return (
     <>
-      <PageHeader title="Orders" description="Every order placed on the shop. Open one to change its status or add tracking." />
+      <PageHeader
+        title="Orders"
+        description="Every order placed on the shop. Open one to change its status or ship it."
+        actions={shiprocketEnabled() ? <SyncShipmentsButton /> : undefined}
+      />
       <Suspense fallback={<Skeleton rows={8} />}>
         <Orders searchParams={searchParams} />
       </Suspense>
@@ -51,6 +59,7 @@ async function Orders({ searchParams }: Pick<PageProps<"/admin/orders">, "search
 
   return (
     <>
+      {shiprocketEnabled() && <ShipmentSync sync={shipSyncAll} />}
       <FilterTabs
         label="Order status"
         items={TABS.map((t) => ({ href: href({ status: t.key }), label: t.label, count: counts[t.key], active: status === t.key }))}

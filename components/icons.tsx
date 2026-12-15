@@ -53,6 +53,14 @@ export const WalletIcon = (p: IconProps) => (
   </Base>
 );
 
+export const CardIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="2" y="5" width="20" height="14" rx="2" />
+    <path d="M2 10h20" />
+    <path d="M6 15h4" />
+  </Base>
+);
+
 export const FlaskIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M9 3h6" />

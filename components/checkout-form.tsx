@@ -4,13 +4,22 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent, type InputHTMLAttributes } from "react";
-import { applyCoupon, placeOrder, type CheckoutInput } from "@/app/(store)/checkout/actions";
+import {
+  applyCoupon,
+  closePayment,
+  placeOrder,
+  verifyPayment,
+  type CheckoutInput,
+  type PaymentMethod,
+  type PaymentRequest,
+  type PlacedOrder,
+} from "@/app/(store)/checkout/actions";
 import { INDIAN_STATES } from "@/lib/content";
 import { deliveryFee, formatINR, maxQty, shippingText } from "@/lib/products";
 import type { CheckoutCoupon } from "@/lib/types";
 import { CouponBox } from "./coupon-box";
 import { useSiteData } from "./site-data";
-import { BagIcon, PinIcon, ShieldIcon, TruckIcon, WalletIcon } from "./icons";
+import { BagIcon, CardIcon, PinIcon, ShieldIcon, TruckIcon, WalletIcon } from "./icons";
 import { QtyStepper } from "./product-controls";
 import { PickField } from "./pick-field";
 import { useHydrated, useStore } from "./store";
@@ -19,14 +28,50 @@ import { btnGold, fieldInput, fieldLabel } from "./ui";
 export const LAST_ORDER_KEY = "velora-last-order";
 
 type Errors = Partial<Record<keyof CheckoutInput | "form", string>>;
-type Field = Exclude<keyof CheckoutInput, "items" | "coupon">;
+type Field = Exclude<keyof CheckoutInput, "items" | "coupon" | "payment">;
 export type CheckoutPrefill = Partial<Record<Field, string>>;
 type Applied = { code: string; discount: number };
 
-export function CheckoutForm({ prefill = {}, coupons = [] }: { prefill?: CheckoutPrefill; coupons?: CheckoutCoupon[] }) {
+// Razorpay Checkout (https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/)
+type RazorpayResponse = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string };
+type RazorpayCheckout = { open: () => void };
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayCheckout;
+  }
+}
+const RAZORPAY_SRC = "https://checkout.razorpay.com/v1/checkout.js";
+
+function loadRazorpay(): Promise<boolean> {
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    let tag = document.querySelector<HTMLScriptElement>(`script[src="${RAZORPAY_SRC}"]`);
+    if (!tag) {
+      tag = document.createElement("script");
+      tag.src = RAZORPAY_SRC;
+      tag.async = true;
+      document.body.appendChild(tag);
+    }
+    tag.addEventListener("load", () => resolve(!!window.Razorpay), { once: true });
+    tag.addEventListener("error", () => resolve(false), { once: true });
+  });
+}
+
+export function CheckoutForm({
+  prefill = {},
+  coupons = [],
+  onlinePayment = false,
+}: {
+  prefill?: CheckoutPrefill;
+  coupons?: CheckoutCoupon[];
+  onlinePayment?: boolean;
+}) {
   const router = useRouter();
   const { lines, subtotal, count, soldOut, setQty, removeFromCart, clearCart } = useStore();
-  const { delivery } = useSiteData().settings;
+  const { delivery, store } = useSiteData().settings;
+  const [method, setMethod] = useState<PaymentMethod>("COD");
+  // "pay": Razorpay is open; "verify": checking the payment with the server
+  const [payStage, setPayStage] = useState<"pay" | "verify" | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [pending, startTransition] = useTransition();
   const hydrated = useHydrated();
@@ -51,6 +96,11 @@ export function CheckoutForm({ prefill = {}, coupons = [] }: { prefill?: Checkou
       live = false;
     };
   }, [subtotal, applied, lines]);
+
+  // fetch Razorpay's script early, so the payment window opens without a wait
+  useEffect(() => {
+    if (onlinePayment) loadRazorpay();
+  }, [onlinePayment]);
 
   const discount = applied?.discount ?? 0;
   const fee = deliveryFee(delivery, subtotal - discount);
@@ -91,10 +141,16 @@ export function CheckoutForm({ prefill = {}, coupons = [] }: { prefill?: Checkou
       pincode: get("pincode"),
       notes: get("notes"),
       coupon: applied?.code ?? "",
+      payment: onlinePayment ? method : "COD",
       items: lines.map((l) => ({ slug: l.product.slug, qty: l.qty })),
     };
+    setErrors({});
     startTransition(async () => {
       try {
+        if (input.payment === "Online" && !(await loadRazorpay())) {
+          setErrors({ form: "The payment window could not load. Check your connection and try again, or choose Cash on Delivery." });
+          return;
+        }
         const res = await placeOrder(input);
         if (!res.ok) {
           setErrors(res.errors);
@@ -102,14 +158,79 @@ export function CheckoutForm({ prefill = {}, coupons = [] }: { prefill?: Checkou
           if (first) document.getElementById(`co-${first}`)?.focus();
           return;
         }
-        sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(res.order));
-        clearCart();
-        router.push("/order-confirmed");
+        if ("pay" in res) openPayment(res.pay);
+        else finish(res.order);
       } catch {
         setErrors({ form: "Something went wrong. Please check your connection and try again." });
       }
     });
   };
+
+  const finish = (order: PlacedOrder) => {
+    sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
+    clearCart();
+    router.push("/order-confirmed");
+  };
+
+  const openPayment = (pay: PaymentRequest) => {
+    const Razorpay = window.Razorpay;
+    if (!Razorpay) {
+      closePayment(pay.orderId).catch(() => {});
+      setErrors({ form: "The payment window could not load. Please try again, or choose Cash on Delivery." });
+      return;
+    }
+    setPayStage("pay");
+    const rzp = new Razorpay({
+      key: pay.keyId,
+      order_id: pay.razorpayOrderId,
+      amount: pay.amount,
+      currency: "INR",
+      name: store.name,
+      description: `Order ${pay.orderNumber}`,
+      prefill: pay.prefill,
+      notes: { order_number: pay.orderNumber },
+      theme: { color: "#1e4a28" },
+      timeout: 900, // seconds; unpaid orders expire after 30 minutes
+      modal: {
+        confirm_close: true,
+        ondismiss: async () => {
+          // nothing is kept for an unpaid order, unless a payment went through after all
+          setPayStage("verify");
+          const res = await closePayment(pay.orderId).catch(() => null);
+          if (res?.ok) return finish(res.order);
+          setPayStage(null);
+          setErrors({
+            form: res?.error
+              ? `${res.error} Order number: ${pay.orderNumber}.`
+              : "Payment was not completed, so no order was placed. You can try again.",
+          });
+        },
+      },
+      handler: async (r: RazorpayResponse) => {
+        setPayStage("verify");
+        try {
+          const res = await verifyPayment({
+            orderId: pay.orderId,
+            razorpayOrderId: r.razorpay_order_id,
+            razorpayPaymentId: r.razorpay_payment_id,
+            razorpaySignature: r.razorpay_signature,
+          });
+          if (res.ok) return finish(res.order);
+          setErrors({ form: `${res.error} Order number: ${pay.orderNumber}.` });
+        } catch {
+          setErrors({
+            form: `We could not reach our server to confirm your payment. If money was taken, your order ${pay.orderNumber} will be confirmed shortly.`,
+          });
+        }
+        setPayStage(null);
+      },
+    });
+    rzp.open();
+  };
+
+  const busy = pending || payStage !== null;
+  const busyText =
+    payStage === "verify" ? "Confirming Payment..." : payStage === "pay" || method === "Online" ? "Opening Payment..." : "Placing Order...";
 
   const field = (name: Field, label: string, props: InputHTMLAttributes<HTMLInputElement> = {}, optional = false) => (
     <div>
@@ -214,17 +335,46 @@ export function CheckoutForm({ prefill = {}, coupons = [] }: { prefill?: Checkou
         <fieldset className="rounded-2xl border border-cream-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <legend className="sr-only">Payment</legend>
           <h2 className="font-serif text-(length:--text-fluid-h3) font-bold text-forest-900">Payment</h2>
-          <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border-2 border-forest-800 bg-cream-50 p-4">
-            <input type="radio" name="payment" value="COD" defaultChecked className="mt-1 h-5 w-5 accent-forest-800" />
-            <span>
-              <span className="flex items-center gap-2 font-semibold text-forest-900">
-                <WalletIcon className="h-5 w-5" /> Cash on Delivery
+          <div className="mt-5 flex flex-col gap-3">
+            {onlinePayment && (
+              <label className={payOption(method === "Online")}>
+                <input
+                  type="radio"
+                  name="payment"
+                  value="Online"
+                  checked={method === "Online"}
+                  onChange={() => setMethod("Online")}
+                  className="mt-1 h-5 w-5 accent-forest-800"
+                />
+                <span>
+                  <span className="flex items-center gap-2 font-semibold text-forest-900">
+                    <CardIcon className="h-5 w-5" /> Pay Online
+                  </span>
+                  <span className="mt-0.5 block text-[0.95rem] text-ink-muted">
+                    UPI, cards, net banking or wallets, securely through Razorpay.
+                  </span>
+                </span>
+              </label>
+            )}
+            <label className={payOption(method === "COD" || !onlinePayment)}>
+              <input
+                type="radio"
+                name="payment"
+                value="COD"
+                checked={method === "COD" || !onlinePayment}
+                onChange={() => setMethod("COD")}
+                className="mt-1 h-5 w-5 accent-forest-800"
+              />
+              <span>
+                <span className="flex items-center gap-2 font-semibold text-forest-900">
+                  <WalletIcon className="h-5 w-5" /> Cash on Delivery
+                </span>
+                <span className="mt-0.5 block text-[0.95rem] text-ink-muted">
+                  Pay by cash or UPI when your order arrives. No advance payment needed.
+                </span>
               </span>
-              <span className="mt-0.5 block text-[0.95rem] text-ink-muted">
-                Pay by cash or UPI when your order arrives. No advance payment needed.
-              </span>
-            </span>
-          </label>
+            </label>
+          </div>
         </fieldset>
       </div>
 
@@ -322,8 +472,8 @@ export function CheckoutForm({ prefill = {}, coupons = [] }: { prefill?: Checkou
             </p>
           )}
 
-          <button type="submit" disabled={pending} className={`${btnGold} mt-5 w-full lg:min-h-14`}>
-            {pending ? "Placing Order..." : `Place Order · ${formatINR(total)}`}
+          <button type="submit" disabled={busy} className={`${btnGold} mt-5 w-full lg:min-h-14`}>
+            {busy ? busyText : `${method === "Online" && onlinePayment ? "Pay" : "Place Order"} · ${formatINR(total)}`}
           </button>
           <ul className="mt-4 flex flex-col gap-2 text-sm text-ink-muted">
             <li className="flex items-center gap-2">
@@ -338,3 +488,6 @@ export function CheckoutForm({ prefill = {}, coupons = [] }: { prefill?: Checkou
     </form>
   );
 }
+
+const payOption = (on: boolean) =>
+  `flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border-2 p-4 ${on ? "border-forest-800 bg-cream-50" : "border-cream-200 bg-white"}`;

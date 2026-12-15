@@ -3,13 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AccountSettings } from "@/components/account-settings";
+import { ShipmentSync } from "@/components/shipment-sync";
 import { PageHeader, btnGold } from "@/components/ui";
 import { formatINR } from "@/lib/products";
 import { toOrder } from "@/lib/server/mappers";
 import { currentCustomer } from "@/lib/server/session";
 import { db } from "@/lib/server/supabase";
 import type { Order } from "@/lib/types";
-import { logoutCustomer } from "./actions";
+import { logoutCustomer, syncMyShipments } from "./actions";
 
 export const metadata: Metadata = {
   title: "My Account",
@@ -44,7 +45,7 @@ async function Account() {
   if (!me) redirect("/login?next=/account");
 
   const { data } = await db()
-    .from("orders")
+    .from("placed_orders")
     .select("*")
     .eq("customer_id", me.id)
     .order("created_at", { ascending: false })
@@ -54,6 +55,7 @@ async function Account() {
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
       <section aria-labelledby="my-orders">
+        {orders.some((o) => o.shiprocketOrderId && o.status !== "Delivered" && o.status !== "Cancelled") && <ShipmentSync sync={syncMyShipments} />}
         <h2 id="my-orders" className="font-serif text-(length:--text-fluid-h3) font-bold text-forest-900">
           My Orders
         </h2>

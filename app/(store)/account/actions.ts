@@ -10,6 +10,9 @@ import {
   passwordProblem,
   startCustomerSession,
 } from "@/lib/server/session";
+import { sendWelcome } from "@/lib/server/email";
+import { shiprocketEnabled } from "@/lib/server/shiprocket";
+import { syncOpenShipments } from "@/lib/server/shipping";
 import { db } from "@/lib/server/supabase";
 
 export type AuthResult = { ok: true } | { ok: false; error: string; field?: string };
@@ -51,6 +54,7 @@ export async function registerCustomer(input: {
     console.error("[account] register failed", error.message);
     return { ok: false, error: "We could not create your account. Please try again." };
   }
+  sendWelcome({ name, email });
   await startCustomerSession(data.id);
   redirect(safeNext(input.next));
 }
@@ -108,4 +112,16 @@ export async function changeCustomerPassword(input: { current: string; next: str
   // ...so give this device a fresh one (issued in the same second or later, which still counts).
   await startCustomerSession(me.id);
   return { ok: true };
+}
+
+/** Pulls the latest courier status of the customer's orders on their way. Returns how many changed. */
+export async function syncMyShipments(): Promise<number> {
+  const me = await currentCustomer();
+  if (!me || !shiprocketEnabled()) return 0;
+  try {
+    return await syncOpenShipments(me.id);
+  } catch (e) {
+    console.error("[shiprocket] customer sync failed", e);
+    return 0;
+  }
 }

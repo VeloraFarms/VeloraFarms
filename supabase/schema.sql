@@ -166,9 +166,27 @@ create table if not exists public.orders (
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
 );
+-- Shiprocket: pickup date of the booking, and when its status was last pulled
+alter table public.orders add column if not exists shiprocket_pickup_date text;
+alter table public.orders add column if not exists shipment_synced_at timestamptz;
+-- emails already sent for this order ('placed', 'Shipped', 'Delivered', 'Cancelled'), so each goes once
+alter table public.orders add column if not exists emails_sent text[] not null default '{}';
 create index if not exists orders_created_idx on public.orders(created_at desc);
 create index if not exists orders_customer_idx on public.orders(customer_id);
 create index if not exists orders_status_idx on public.orders(status);
+create unique index if not exists orders_razorpay_order_uniq
+  on public.orders(razorpay_order_id) where razorpay_order_id is not null;
+-- online orders still waiting for payment (expire_unpaid_orders looks these up)
+create index if not exists orders_unpaid_online_idx
+  on public.orders(created_at) where payment_method = 'Online' and payment_status = 'Pending';
+
+-- placed_orders: the orders that really happened. An online order only
+-- counts once Razorpay has confirmed the payment; until then (or if it
+-- expires unpaid) it is hidden from the admin panel and the customer's account.
+-- (select * is fixed when the view is made: run db:apply again after adding a column.)
+create or replace view public.placed_orders with (security_invoker = true) as
+  select * from public.orders
+  where payment_method = 'COD' or payment_status <> 'Pending';
 
 -- ---------- stock history ----------
 create table if not exists public.stock_movements (
@@ -299,14 +317,18 @@ end $$;
 --
 -- p_lines: [{ "productId": uuid, "qty": int }]
 -- Prices are read here from the products table, never from the browser.
+-- p_payment: 'COD' or 'Online'. An online order holds its stock while the
+-- customer pays; expire_unpaid_orders gives it back if they never do.
 -- Returns { "id", "orderNumber", "total" } or raises an exception whose
 -- message starts with "ORDER:" and is safe to show to the customer.
 -- ============================================================
+drop function if exists public.place_order(jsonb, jsonb, text, uuid);
 create or replace function public.place_order(
   p_customer    jsonb,
   p_lines       jsonb,
   p_coupon      text,
-  p_customer_id uuid
+  p_customer_id uuid,
+  p_payment     text default 'COD'
 ) returns jsonb
 language plpgsql
 security definer
@@ -330,6 +352,9 @@ declare
 begin
   if jsonb_typeof(p_lines) <> 'array' or jsonb_array_length(p_lines) = 0 then
     raise exception 'ORDER: Your cart is empty.';
+  end if;
+  if coalesce(p_payment, '') not in ('COD', 'Online') then
+    raise exception 'ORDER: Please choose a payment method.';
   end if;
 
   -- lock rows in a fixed order so two checkouts can't deadlock
@@ -393,13 +418,13 @@ begin
 
   insert into public.orders (
     id, order_number, customer_id, customer_name, phone, email, address, landmark, city, state,
-    pincode, notes, items, subtotal, discount, coupon_code, delivery_fee, total
+    pincode, notes, items, subtotal, discount, coupon_code, delivery_fee, total, payment_method
   ) values (
     v_new_id, v_order_no, p_customer_id,
     p_customer->>'name', p_customer->>'phone', coalesce(p_customer->>'email', ''),
     p_customer->>'address', coalesce(p_customer->>'landmark', ''), p_customer->>'city', p_customer->>'state',
     p_customer->>'pincode', coalesce(p_customer->>'notes', ''),
-    v_items, v_subtotal, v_discount, case when v_discount > 0 then v_code end, v_fee, v_grand
+    v_items, v_subtotal, v_discount, case when v_discount > 0 then v_code end, v_fee, v_grand, p_payment
   );
 
   for v_move in select * from jsonb_array_elements(v_moves) loop
@@ -662,14 +687,155 @@ begin
   where id = p_order;
 end $$;
 
+-- ============================================================
+-- mark_order_paid: Razorpay confirmed a payment. Called by both the checkout
+-- (after the customer pays) and the webhook, so it applies the payment only
+-- once, whichever arrives first. p_amount is in paise.
+-- Returns 'paid', 'already_paid', 'not_found' or 'amount_mismatch'.
+-- If the order had already expired, it is reopened (stock taken again); if
+-- the stock is gone by then, it stays cancelled, marked Paid, with a note
+-- for the admin to refund.
+-- ============================================================
+create or replace function public.mark_order_paid(p_rzp_order text, p_payment text, p_amount int)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  o public.orders%rowtype;
+begin
+  select * into o from public.orders
+    where razorpay_order_id = p_rzp_order and payment_method = 'Online' for update;
+  if not found then return 'not_found'; end if;
+  if o.payment_status = 'Paid' then return 'already_paid'; end if;
+  if o.total * 100 <> p_amount then
+    update public.orders set admin_note = trim(both E'\n' from admin_note || E'\n' ||
+      format('Razorpay payment %s was for Rs %s, but the order total is Rs %s. Check it in the Razorpay dashboard.',
+             p_payment, round(p_amount / 100.0, 2), o.total))
+    where id = o.id;
+    return 'amount_mismatch';
+  end if;
+
+  if o.status = 'Cancelled' then
+    begin
+      perform public.set_order_status(o.id, 'Confirmed');
+    exception when others then
+      update public.orders set admin_note = trim(both E'\n' from admin_note || E'\n' ||
+        'Paid online after the order had expired, and the stock was no longer there. Refund the customer or add stock and reopen.')
+      where id = o.id;
+    end;
+  end if;
+
+  update public.orders set payment_status = 'Paid', razorpay_payment_id = p_payment where id = o.id;
+  return 'paid';
+end $$;
+
+-- ============================================================
+-- discard_unpaid_order: an online order whose payment was never made is
+-- removed completely, as if the checkout never happened: its stock and its
+-- coupon use go back, its stock history rows go, and the order row goes.
+-- Does nothing once the order is paid. Returns whether it removed it.
+-- ============================================================
+drop function if exists public.cancel_unpaid_order(uuid);
+create or replace function public.discard_unpaid_order(p_order uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  o    public.orders%rowtype;
+  item jsonb;
+begin
+  select * into o from public.orders
+    where id = p_order and payment_method = 'Online' and payment_status = 'Pending'
+    for update;
+  if not found then return false; end if;
+
+  -- an order already cancelled has given its stock and coupon back
+  if o.status <> 'Cancelled' then
+    for item in select e from jsonb_array_elements(o.items) e order by e->>'productId' loop
+      update public.products set stock = stock + (item->>'qty')::int where id = (item->>'productId')::uuid;
+    end loop;
+    if o.coupon_code is not null then
+      update public.coupons set used_count = greatest(0, used_count - 1) where code = o.coupon_code;
+    end if;
+  end if;
+
+  delete from public.stock_movements where order_id = o.id;
+  delete from public.orders where id = o.id;
+  return true;
+end $$;
+
+-- expire_unpaid_orders: removes online orders left unpaid for 30 minutes.
+-- (Checkout closes Razorpay after 15 minutes, so a payment can't still be under way.)
+create or replace function public.expire_unpaid_orders()
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+  n    int := 0;
+begin
+  for v_id in
+    select id from public.orders
+    where payment_method = 'Online' and payment_status = 'Pending'
+      and created_at < now() - interval '30 minutes'
+  loop
+    if public.discard_unpaid_order(v_id) then n := n + 1; end if;
+  end loop;
+  return n;
+end $$;
+
+-- ============================================================
+-- claim_order_email: true exactly once per order and kind, so an email is
+-- sent once even when a webhook arrives twice. release_order_email gives
+-- the claim back when sending failed, so a later attempt can send it.
+-- ============================================================
+create or replace function public.claim_order_email(p_order uuid, p_kind text)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  with claimed as (
+    update public.orders set emails_sent = array_append(emails_sent, p_kind)
+    where id = p_order and not (p_kind = any(emails_sent))
+    returning 1
+  )
+  select exists (select 1 from claimed);
+$$;
+
+create or replace function public.release_order_email(p_order uuid, p_kind text)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.orders set emails_sent = array_remove(emails_sent, p_kind) where id = p_order;
+$$;
+
 -- Only the server (service role) may call these.
 revoke all on function public.coupon_discount(text, int) from public, anon, authenticated;
-revoke all on function public.place_order(jsonb, jsonb, text, uuid) from public, anon, authenticated;
+revoke all on function public.place_order(jsonb, jsonb, text, uuid, text) from public, anon, authenticated;
+revoke all on function public.mark_order_paid(text, text, int) from public, anon, authenticated;
+revoke all on function public.discard_unpaid_order(uuid) from public, anon, authenticated;
+revoke all on function public.expire_unpaid_orders() from public, anon, authenticated;
+revoke all on function public.release_order_email(uuid, text) from public, anon, authenticated;
+revoke all on function public.claim_order_email(uuid, text) from public, anon, authenticated;
 revoke all on function public.adjust_stock(uuid, text, int, text) from public, anon, authenticated;
 revoke all on function public.set_order_status(uuid, text) from public, anon, authenticated;
 revoke all on function public.save_product_group(jsonb) from public, anon, authenticated;
 grant execute on function public.coupon_discount(text, int) to service_role;
-grant execute on function public.place_order(jsonb, jsonb, text, uuid) to service_role;
+grant execute on function public.place_order(jsonb, jsonb, text, uuid, text) to service_role;
+grant execute on function public.mark_order_paid(text, text, int) to service_role;
+grant execute on function public.discard_unpaid_order(uuid) to service_role;
+grant execute on function public.expire_unpaid_orders() to service_role;
+grant execute on function public.release_order_email(uuid, text) to service_role;
+grant execute on function public.claim_order_email(uuid, text) to service_role;
 grant execute on function public.adjust_stock(uuid, text, int, text) to service_role;
 grant execute on function public.set_order_status(uuid, text) to service_role;
 grant execute on function public.save_product_group(jsonb) to service_role;

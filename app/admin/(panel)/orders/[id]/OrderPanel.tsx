@@ -6,6 +6,7 @@ import type { Order, OrderStatus } from "@/lib/types";
 import { deleteOrder, saveOrderNote, saveShipping, setOrderStatus, setPaymentStatus } from "../../../_actions/sales";
 import { useRunAction } from "../../../_ui/Toast";
 import { btn, Card, CardTitle, Field, formatDate, inputCls, textareaCls, Toggle } from "../../../_ui/ui";
+import ShiprocketPanel from "./ShiprocketPanel";
 
 // The usual next step for each status.
 const NEXT: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>> = {
@@ -14,7 +15,7 @@ const NEXT: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>> = {
   Shipped: { to: "Delivered", label: "Mark as Delivered" },
 };
 
-export default function OrderPanel({ order: o }: { order: Order }) {
+export default function OrderPanel({ order: o, shiprocket = false }: { order: Order; shiprocket?: boolean }) {
   const router = useRouter();
   const run = useRunAction();
   const [pending, start] = useTransition();
@@ -70,8 +71,18 @@ export default function OrderPanel({ order: o }: { order: Order }) {
         </div>
       </Card>
 
+      {shiprocket && <ShiprocketPanel order={o} />}
+
       <Card className="p-4 sm:p-5">
-        <CardTitle hint="The customer sees these on their account page. Shiprocket will fill them in automatically later.">Delivery tracking</CardTitle>
+        <CardTitle
+          hint={
+            shiprocket
+              ? "The customer sees these on their account page. Shiprocket fills them in; type them here only for a parcel sent another way."
+              : "The customer sees these on their account page."
+          }
+        >
+          Delivery tracking
+        </CardTitle>
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
