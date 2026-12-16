@@ -98,7 +98,20 @@ export type SiteSettings = { store: StoreSettings; delivery: DeliverySettings; c
 export type IconItem = { icon: IconKey; title: string; text: string };
 export type Cta = { label: string; href: string };
 
-export type HomeSectionKey = "products" | "bilona" | "process" | "benefits" | "farm" | "testimonials" | "faq" | "cta";
+export type HomeSectionKey =
+  | "products"
+  | "trustbar"
+  | "bilona"
+  | "process"
+  | "compare"
+  | "benefits"
+  | "farm"
+  | "testimonials"
+  | "faq"
+  | "cta";
+
+/** One line of the home comparison: what it is, ours, regular ghee. */
+export type CompareRow = { label: string; ours: string; other: string };
 
 export type HomeContent = {
   hero: {
@@ -115,6 +128,23 @@ export type HomeContent = {
   /** the order of the sections under the hero and trust strip */
   order: HomeSectionKey[];
   products: { show: boolean; eyebrow: string; title: string; sub: string; button: Cta; limit: number };
+  /** a slim gold band of short promises, separate from the trust badges under the banner */
+  trustbar: { show: boolean; items: { icon: IconKey; label: string }[] };
+  /** our ghee next to regular market ghee, with two photos */
+  compare: {
+    show: boolean;
+    eyebrow: string;
+    title: string;
+    sub: string;
+    oursTitle: string;
+    otherTitle: string;
+    rows: CompareRow[];
+    image: string;
+    imageAlt: string;
+    image2: string;
+    image2Alt: string;
+    button: Cta;
+  };
   bilona: { show: boolean; eyebrow: string; title: string; text: string; image: string; imageAlt: string; points: IconItem[] };
   process: { show: boolean; eyebrow: string; title: string; steps: IconItem[] };
   benefits: { show: boolean; eyebrow: string; title: string; items: { icon: IconKey; label: string }[] };

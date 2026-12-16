@@ -11,8 +11,10 @@ import type { HomeSectionKey, PageContent, PageKey, SiteSettings } from "./types
 
 export const HOME_SECTIONS: { key: HomeSectionKey; label: string }[] = [
   { key: "products", label: "Products" },
+  { key: "trustbar", label: "Promise strip" },
   { key: "bilona", label: "Art of Bilona" },
   { key: "process", label: "5-step process" },
+  { key: "compare", label: "Bilona vs regular ghee" },
   { key: "benefits", label: "Benefits" },
   { key: "farm", label: "Our farm" },
   { key: "testimonials", label: "Testimonials" },
@@ -40,6 +42,38 @@ export const DEFAULT_PAGES: PageContent = {
       sub: "Pure, nutritious and traditionally made ghee for a healthier lifestyle.",
       button: { label: "View All Products", href: "/shop" },
       limit: 8,
+    },
+    trustbar: {
+      show: true,
+      items: [
+        { icon: "churn", label: "Hand-Churned" },
+        { icon: "cow", label: "Own Farm Milk" },
+        { icon: "jar", label: "Glass Jar Packing" },
+        { icon: "flask", label: "Lab Tested" },
+        { icon: "ban", label: "No Preservatives" },
+        { icon: "pin", label: "Made in Aligarh" },
+      ],
+    },
+    compare: {
+      show: true,
+      eyebrow: "Bilona vs Regular",
+      title: "Why Our Ghee Tastes Different",
+      sub: "The difference begins long before the jar. It begins with how the ghee is made.",
+      oursTitle: "Farmly Bilona Ghee",
+      otherTitle: "Regular Market Ghee",
+      rows: [
+        { label: "Made from", ours: "Curd, churned into makkhan", other: "Cream or malai" },
+        { label: "Churning", ours: "By hand, with a wooden bilona", other: "In large machines" },
+        { label: "Milk", ours: "Our own desi cows and buffaloes", other: "Often pooled from many sources" },
+        { label: "Texture", ours: "Naturally grainy (daanedaar)", other: "Smooth and uniform" },
+        { label: "Cooking", ours: "Slow-heated on a low flame", other: "Quick, high-heat processing" },
+        { label: "Packing", ours: "Glass jar", other: "Plastic tub or tin" },
+      ],
+      image: "/images/ghee-jar-spoon.png",
+      imageAlt: "Open glass jar of golden, grainy Bilona ghee with a wooden spoon lifting a scoop, on a rustic wooden table",
+      image2: "/images/bilona-hand-churning.png",
+      image2Alt: "Hands with glass bangles churning curd in a clay pot with a wooden bilona, a desi cow in the background",
+      button: { label: "Shop Bilona Ghee", href: "/shop" },
     },
     bilona: {
       show: true,
@@ -426,6 +460,21 @@ const SPECS: Record<PageKey, Spec> = {
     hero: obj({ eyebrow: E, title: T, text: P, primary: cta, secondary: cta, imageDesktop: img, imageMobile: img, imageAlt: ALT }),
     order: { t: "order" },
     products: obj({ show: bool, eyebrow: E, title: T, sub: P, button: cta, limit: { t: "int", min: 1, max: 12 } }),
+    trustbar: obj({ show: bool, items: list(obj({ icon, label: str(40) }), 6) }),
+    compare: obj({
+      show: bool,
+      eyebrow: E,
+      title: T,
+      sub: P,
+      oursTitle: str(60),
+      otherTitle: str(60),
+      rows: list(obj({ label: str(40), ours: str(120), other: str(120) }), 8),
+      image: img,
+      imageAlt: ALT,
+      image2: img,
+      image2Alt: ALT,
+      button: cta,
+    }),
     bilona: obj({ show: bool, eyebrow: E, title: T, text: P, image: img, imageAlt: ALT, points: list(iconItem, 6) }),
     process: obj({ show: bool, eyebrow: E, title: T, steps: list(iconItem, 6) }),
     benefits: obj({ show: bool, eyebrow: E, title: T, items: list(obj({ icon, label: str(60) }), 12) }),
@@ -529,7 +578,15 @@ function clean(spec: Spec, v: unknown, d: unknown): unknown {
     case "order": {
       const keys = HOME_SECTIONS.map((s) => s.key);
       const given = Array.isArray(v) ? v.filter((k, i): k is HomeSectionKey => keys.includes(k) && v.indexOf(k) === i) : [];
-      return [...given, ...keys.filter((k) => !given.includes(k))];
+      // a section the saved order does not know yet (added to the site later) goes
+      // in its default place, after the section it follows by default
+      const order = [...given];
+      keys.forEach((k, i) => {
+        if (order.includes(k)) return;
+        const prev = keys.slice(0, i).reverse().find((p) => order.includes(p));
+        order.splice(prev ? order.indexOf(prev) + 1 : 0, 0, k);
+      });
+      return order;
     }
     case "list": {
       if (!Array.isArray(v)) return d;

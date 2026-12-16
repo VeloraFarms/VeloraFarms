@@ -187,6 +187,60 @@ function HomeEditor({ pages }: { pages: PageContent }) {
                 <CtaInput label="Button under the products" value={h.products.button} onChange={(button) => up("products", { button })} />
               </Section>
             );
+          case "trustbar":
+            return (
+              <Section key={k} {...common} hint="Slim gold band of short promises">
+                <Note>Keep each line short (two to four words). Up to six.</Note>
+                <ListEditor
+                  items={h.trustbar.items}
+                  onChange={(items) => up("trustbar", { items })}
+                  max={6}
+                  addLabel="Add Promise"
+                  make={() => ({ icon: "check" as const, label: "" })}
+                  render={(it, set) => (
+                    <div className="grid gap-2 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]">
+                      <IconPick value={it.icon} onChange={(icon) => set({ ...it, icon })} />
+                      <Text label="Text" value={it.label} max={40} onChange={(l) => set({ ...it, label: l })} />
+                    </div>
+                  )}
+                />
+              </Section>
+            );
+          case "compare":
+            return (
+              <Section key={k} {...common} hint="Table of our ghee next to regular ghee, with two photos">
+                <Text label="Small line above the title" value={h.compare.eyebrow} max={60} optional onChange={(eyebrow) => up("compare", { eyebrow })} />
+                <Text label="Title" value={h.compare.title} max={120} onChange={(title) => up("compare", { title })} />
+                <Text label="Text under the title" value={h.compare.sub} max={800} rows={2} optional onChange={(sub) => up("compare", { sub })} />
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Text label="Our column heading" value={h.compare.oursTitle} max={60} onChange={(oursTitle) => up("compare", { oursTitle })} />
+                  <Text label="Other column heading" value={h.compare.otherTitle} max={60} onChange={(otherTitle) => up("compare", { otherTitle })} />
+                </div>
+                <ListEditor
+                  items={h.compare.rows}
+                  onChange={(rows) => up("compare", { rows })}
+                  max={8}
+                  addLabel="Add Row"
+                  make={() => ({ label: "", ours: "", other: "" })}
+                  render={(r, set) => (
+                    <div className="grid gap-2">
+                      <Text label="Compared on" value={r.label} max={40} onChange={(label) => set({ ...r, label })} />
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <Text label="Our ghee" value={r.ours} max={120} onChange={(ours) => set({ ...r, ours })} />
+                        <Text label="Regular ghee" value={r.other} max={120} onChange={(other) => set({ ...r, other })} />
+                      </div>
+                    </div>
+                  )}
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Picture label="Main picture" value={h.compare.image} fallback={D.compare.image} onChange={(image) => up("compare", { image })} />
+                  <Picture label="Small picture (on its corner)" value={h.compare.image2} fallback={D.compare.image2} onChange={(image2) => up("compare", { image2 })} />
+                </div>
+                <Text label="Main picture description" value={h.compare.imageAlt} max={200} onChange={(imageAlt) => up("compare", { imageAlt })} />
+                <Text label="Small picture description" value={h.compare.image2Alt} max={200} onChange={(image2Alt) => up("compare", { image2Alt })} />
+                <CtaInput label="Button under the table" value={h.compare.button} onChange={(button) => up("compare", { button })} />
+              </Section>
+            );
           case "bilona":
             return (
               <Section key={k} {...common} hint="Dark section with a photo and three points">

@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArtPicture } from "@/components/art-picture";
 import { ICONS } from "@/components/icon-map";
-import { PlusIcon } from "@/components/icons";
+import { CheckIcon, CloseIcon, PlusIcon } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
 import { PRODUCT_GRID } from "@/components/product-grid";
 import { TestimonialSlider } from "@/components/testimonials";
@@ -57,8 +57,10 @@ export const PLACEHOLDER_TESTIMONIALS: Testimonial[] = [
 const CREAM_50 = "#fdfaf3";
 const SECTION_BG: Record<HomeSectionKey, string> = {
   products: CREAM_50,
+  trustbar: "#ebb93a",
   bilona: "#173a20",
   process: "#f8f1e2",
+  compare: CREAM_50,
   benefits: "#1e4a28",
   farm: CREAM_50,
   testimonials: "#f8f1e2",
@@ -112,6 +114,96 @@ export function HomeView({ home, trust, faqs, products, testimonials }: HomeView
         </div>
       </section>
     ),
+
+    trustbar: () => {
+      const items = home.trustbar.items.filter((t) => t.label);
+      return (
+        items.length > 0 && (
+          <section key="trustbar" data-section="trustbar" aria-label="Our promise" className="w-full bg-gold-400 text-forest-950">
+            <div className="container-main py-[clamp(1rem,2vw,1.5rem)]">
+              {/* even rows of 2 or 3 below laptop, one row from 1280px */}
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 xl:flex xl:flex-wrap xl:items-center xl:justify-between xl:gap-x-6">
+                {items.map(({ icon, label }, i) => {
+                  const I = ICONS[icon];
+                  return (
+                    <li key={i} className="flex min-w-0 items-center justify-center gap-2">
+                      <I className="h-[clamp(1.25rem,1.1rem+0.5vw,1.75rem)] w-auto shrink-0 text-forest-900" strokeWidth={1.8} />
+                      <span className="text-[clamp(0.875rem,0.82rem+0.25vw,1.125rem)] font-semibold leading-tight">{label}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </section>
+        )
+      );
+    },
+
+    compare: () => {
+      const c = home.compare;
+      const rows = c.rows.filter((r) => r.label || r.ours || r.other);
+      if (rows.length === 0) return null;
+      // label column on laptop+; on phones the label sits above its two answers
+      const cols = "grid grid-cols-2 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,1fr)]";
+      const cell = "flex items-start gap-2 px-3 py-3 text-[clamp(0.9rem,0.86rem+0.2vw,1.075rem)] leading-snug sm:px-4 lg:px-5 lg:py-4";
+      return (
+        <section key="compare" id="compare" data-section="compare" aria-labelledby="compare-title" className="section-y w-full">
+          <div className="container-main">
+            <SectionHeading id="compare-title" eyebrow={c.eyebrow} title={c.title} sub={c.sub || undefined} />
+            <div className="mt-[clamp(2rem,4vw,3.5rem)] grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+              {/* two photos: the jar, with the churning overlapping its corner */}
+              <div className="relative mx-auto w-full max-w-xl pb-[15%] lg:max-w-none">
+                <div className="relative ml-auto aspect-[4/3] w-[90%] overflow-hidden rounded-2xl shadow-xl shadow-forest-950/15">
+                  <Image src={c.image} alt={c.imageAlt} fill sizes="(max-width: 1024px) 85vw, 38vw" className="object-cover object-center" />
+                </div>
+                <div className="absolute bottom-0 left-0 aspect-[4/3] w-[42%] overflow-hidden rounded-xl border-4 border-cream-50 shadow-xl shadow-forest-950/25">
+                  <Image src={c.image2} alt={c.image2Alt} fill sizes="(max-width: 1024px) 40vw, 18vw" className="object-cover object-center" />
+                </div>
+              </div>
+
+              <div>
+                <div role="table" aria-label={c.title} className="overflow-hidden rounded-2xl border border-cream-200 bg-white shadow-sm">
+                  <div role="row" className={cols}>
+                    <span role="columnheader" className="hidden bg-cream-100 lg:block">
+                      <span className="sr-only">Compared on</span>
+                    </span>
+                    <span role="columnheader" className="bg-forest-800 px-3 py-3 font-serif text-(length:--text-fluid-lg) font-bold leading-tight text-gold-300 sm:px-4 lg:px-5">
+                      {c.oursTitle}
+                    </span>
+                    <span role="columnheader" className="bg-cream-100 px-3 py-3 font-serif text-(length:--text-fluid-lg) font-bold leading-tight text-forest-900 sm:px-4 lg:px-5">
+                      {c.otherTitle}
+                    </span>
+                  </div>
+                  {rows.map((r, i) => (
+                    <div key={i} role="row" className={`${cols} border-t border-cream-200`}>
+                      <span
+                        role="rowheader"
+                        className="col-span-2 px-3 pt-3 text-xs font-semibold uppercase tracking-[0.15em] text-gold-600 sm:px-4 lg:col-span-1 lg:flex lg:items-center lg:px-5 lg:py-4 lg:text-[clamp(0.95rem,0.9rem+0.2vw,1.1rem)] lg:normal-case lg:tracking-normal lg:text-forest-900"
+                      >
+                        {r.label}
+                      </span>
+                      <span role="cell" className={`${cell} border-l-[3px] border-gold-400 font-medium text-forest-900 lg:border-l-0 lg:bg-forest-800/[0.06]`}>
+                        <CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-forest-700" strokeWidth={2.4} />
+                        {r.ours}
+                      </span>
+                      <span role="cell" className={`${cell} text-ink`}>
+                        <CloseIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted/70" strokeWidth={2} />
+                        {r.other}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {c.button.label && (
+                  <div className="mt-[clamp(1.5rem,2.5vw,2rem)] flex justify-center lg:justify-start">
+                    <CtaLink cta={c.button} className={btnGold} />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    },
 
     bilona: () => {
       const b = home.bilona;
