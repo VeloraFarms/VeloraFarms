@@ -4,11 +4,13 @@ import type { ReactNode } from "react";
 import { ArtPicture } from "@/components/art-picture";
 import { ICONS } from "@/components/icon-map";
 import { CheckIcon, CloseIcon, PlusIcon } from "@/components/icons";
+import { GheeChooser, type ChooserCard } from "@/components/ghee-chooser";
+import { JourneyStory } from "@/components/journey-story";
 import { ProductCard } from "@/components/product-card";
-import { PRODUCT_GRID } from "@/components/product-grid";
+import { ProductSlider } from "@/components/product-slider";
 import { TestimonialSlider } from "@/components/testimonials";
 import { Eyebrow, SectionHeading, btnGold, btnOutline, btnOutlineLight } from "@/components/ui";
-import { groupProducts } from "@/lib/products";
+import { formatINR, groupProducts, unitPrice } from "@/lib/products";
 import type { ContentSettings, HomeContent, HomeSectionKey, Product, Testimonial } from "@/lib/types";
 
 /**
@@ -58,6 +60,9 @@ const CREAM_50 = "#fdfaf3";
 const SECTION_BG: Record<HomeSectionKey, string> = {
   products: CREAM_50,
   trustbar: "#ebb93a",
+  chooser: CREAM_50,
+  journey: "#173a20",
+  purity: "#f8f1e2",
   bilona: "#173a20",
   process: "#f8f1e2",
   compare: CREAM_50,
@@ -88,24 +93,36 @@ function CtaLink({ cta, className }: { cta: { label: string; href: string }; cla
 
 export function HomeView({ home, trust, faqs, products, testimonials }: HomeViewProps) {
   const { hero } = home;
-  // one card per kind of ghee; with any size marked featured, only those kinds
-  const groups = groupProducts(products);
-  const featured = groups.filter((g) => g.variants.some((p) => p.isFeatured));
-  const showcase = (featured.length ? featured : groups).slice(0, home.products.limit);
+  // one card per jar size, each kind of ghee kept together; with any marked featured, only those
+  const sizes = groupProducts(products).flatMap((g) => g.variants.map((p) => ({ p, family: g.variants })));
+  const featured = sizes.filter(({ p }) => p.isFeatured);
+  const showcase = (featured.length ? featured : sizes).slice(0, home.products.limit);
   const visible = home.order.filter((k) => home[k].show);
+
+  // each chooser card learns its sizes and lowest price per litre from the product it links to
+  const groups = groupProducts(products);
+  const chooser: ChooserCard[] = home.chooser.items
+    .filter((it) => it.title)
+    .map((it) => {
+      const slug = /^\/products\/([^/?#]+)/.exec(it.href)?.[1];
+      const g = slug ? groups.find((x) => x.variants.some((p) => p.slug === slug)) : undefined;
+      const units = (g?.variants ?? []).map(unitPrice).filter((u) => !!u);
+      const low = units.sort((a, b) => a.value - b.value)[0];
+      return { ...it, sizes: g?.variants.map((p) => p.sizeLabel).filter(Boolean) ?? [], from: low ? `${formatINR(low.value)} / ${low.unit}` : "" };
+    });
 
   const sections: Record<HomeSectionKey, (prevBg: string) => ReactNode> = {
     products: () => (
       <section key="products" id="ghee" data-section="products" aria-labelledby="ghee-title" className="section-y w-full">
         <div className="container-main">
           <SectionHeading id="ghee-title" eyebrow={home.products.eyebrow} title={home.products.title} sub={home.products.sub || undefined} />
-          <ul className={`mt-[clamp(2rem,4vw,3.5rem)] ${PRODUCT_GRID}`}>
-            {showcase.map((g) => (
-              <li key={g.key} className="min-w-0">
-                <ProductCard variants={g.variants} />
-              </li>
-            ))}
-          </ul>
+          <div className="mt-[clamp(2rem,4vw,3.5rem)]">
+            <ProductSlider label={home.products.title || "Our ghee"}>
+              {showcase.map(({ p, family }) => (
+                <ProductCard key={p.id} variants={[p]} family={family} />
+              ))}
+            </ProductSlider>
+          </div>
           {home.products.button.label && (
             <div className="mt-[clamp(1.75rem,3vw,2.5rem)] flex justify-center">
               <CtaLink cta={home.products.button} className={btnOutline} />
@@ -121,12 +138,12 @@ export function HomeView({ home, trust, faqs, products, testimonials }: HomeView
         items.length > 0 && (
           <section key="trustbar" data-section="trustbar" aria-label="Our promise" className="w-full bg-gold-400 text-forest-950">
             <div className="container-main py-[clamp(1rem,2vw,1.5rem)]">
-              {/* even rows of 2 or 3 below laptop, one row from 1280px */}
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 xl:flex xl:flex-wrap xl:items-center xl:justify-between xl:gap-x-6">
+              {/* phones: 3 even columns, icon above its words; tablet: icon beside; one row from 1280px */}
+              <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:gap-x-4 xl:flex xl:flex-wrap xl:items-center xl:justify-between xl:gap-x-6">
                 {items.map(({ icon, label }, i) => {
                   const I = ICONS[icon];
                   return (
-                    <li key={i} className="flex min-w-0 items-center justify-center gap-2">
+                    <li key={i} className="flex min-w-0 flex-col items-center gap-1.5 text-center sm:flex-row sm:justify-center sm:gap-2 sm:text-left">
                       <I className="h-[clamp(1.25rem,1.1rem+0.5vw,1.75rem)] w-auto shrink-0 text-forest-900" strokeWidth={1.8} />
                       <span className="text-[clamp(0.875rem,0.82rem+0.25vw,1.125rem)] font-semibold leading-tight">{label}</span>
                     </li>
@@ -136,6 +153,114 @@ export function HomeView({ home, trust, faqs, products, testimonials }: HomeView
             </div>
           </section>
         )
+      );
+    },
+
+    chooser: () =>
+      chooser.length > 0 && (
+        <section key="chooser" id="choose" data-section="chooser" aria-labelledby="chooser-title" className="section-y w-full">
+          <div className="container-main">
+            <SectionHeading id="chooser-title" eyebrow={home.chooser.eyebrow} title={home.chooser.title} sub={home.chooser.sub || undefined} />
+            <GheeChooser items={chooser} />
+          </div>
+        </section>
+      ),
+
+    journey: () => {
+      const j = home.journey;
+      const steps = j.steps.filter((s) => s.title);
+      if (steps.length === 0) return null;
+      const stats = j.stats.filter((s) => s.value && s.label);
+      return (
+        <section key="journey" id="journey" data-section="journey" aria-labelledby="journey-title" className="section-y w-full bg-forest-900 text-cream-50">
+          <div className="container-main">
+            <div className="mx-auto flex max-w-[56rem] flex-col items-center text-center">
+              {j.eyebrow && <Eyebrow light>{j.eyebrow}</Eyebrow>}
+              <h2 id="journey-title" className="mt-2 text-balance font-serif text-(length:--text-fluid-h2) font-bold leading-tight text-gold-300">
+                {j.title}
+              </h2>
+              {j.text && <p className="mt-3 max-w-[56ch] text-(length:--text-fluid-base) leading-relaxed text-cream-100">{j.text}</p>}
+            </div>
+            {stats.length > 0 && (
+              <dl className="mx-auto mt-[clamp(1.75rem,3vw,2.5rem)] grid max-w-5xl grid-cols-2 gap-3 lg:grid-cols-4">
+                {stats.map((s, i) => (
+                  <div
+                    key={i}
+                    className={`rounded-2xl border border-gold-400/25 bg-forest-800/60 p-[clamp(0.75rem,1.5vw,1.25rem)] text-center ${
+                      i === stats.length - 1 && stats.length % 2 === 1 ? "col-span-2 lg:col-span-1" : ""
+                    }`}
+                  >
+                    <dd className="truncate font-serif text-[clamp(1.5rem,1.1rem+1.5vw,2.5rem)] font-bold tabular-nums text-gold-300">{s.value}</dd>
+                    <dt className="mt-1 text-[clamp(0.85rem,0.8rem+0.2vw,1rem)] text-cream-100">{s.label}</dt>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <JourneyStory steps={steps} />
+          </div>
+        </section>
+      );
+    },
+
+    purity: () => {
+      const u = home.purity;
+      const checks = u.checks.filter((c) => c.title);
+      return (
+        <section key="purity" id="purity" data-section="purity" aria-labelledby="purity-title" className="section-y w-full bg-cream-100">
+          <div className="container-main grid items-center gap-[clamp(2rem,5vw,5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+              <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-cream-50 shadow-xl shadow-forest-950/10 ring-1 ring-cream-200">
+                <Image src={u.image} alt={u.imageAlt} fill sizes="(max-width: 1024px) 90vw, 40vw" className="object-contain object-center" />
+              </div>
+              <Seal className="absolute -bottom-5 -left-3 h-[clamp(6.5rem,12vw,9.5rem)] w-auto sm:-left-6" />
+            </div>
+            <div>
+              {u.eyebrow && <Eyebrow>{u.eyebrow}</Eyebrow>}
+              <h2 id="purity-title" className="mt-2 text-balance font-serif text-(length:--text-fluid-h2) font-bold leading-tight text-forest-900">
+                {u.title}
+              </h2>
+              {u.text && <p className="mt-4 max-w-[60ch] text-(length:--text-fluid-base) leading-relaxed text-ink">{u.text}</p>}
+              {checks.length > 0 && (
+                <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {checks.map(({ icon, title, text }, i) => {
+                    const I = ICONS[icon];
+                    return (
+                      <li key={i} className="flex items-start gap-3 rounded-xl border border-cream-200 bg-cream-50 p-[clamp(0.75rem,1.25vw,1.1rem)]">
+                        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-forest-800 text-gold-300">
+                          <I className="h-6 w-6" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[clamp(1rem,0.95rem+0.25vw,1.2rem)] font-semibold leading-snug text-forest-900">{title}</span>
+                          {text && <span className="mt-0.5 block text-[clamp(0.9rem,0.86rem+0.2vw,1.05rem)] leading-relaxed text-ink-muted">{text}</span>}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {(u.fssai || (u.report.label && u.report.href)) && (
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  {u.fssai && (
+                    <p className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-forest-700/30 bg-cream-50 px-4 text-sm font-semibold text-forest-900">
+                      <span className="text-xs uppercase tracking-[0.15em] text-ink-muted">FSSAI Lic. No.</span>
+                      <span className="tabular-nums">{u.fssai}</span>
+                    </p>
+                  )}
+                  {u.report.label && u.report.href && (
+                    <a
+                      href={u.report.href}
+                      target={u.report.href.startsWith("http") ? "_blank" : undefined}
+                      rel={u.report.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                      className={btnOutline}
+                    >
+                      {u.report.label}
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
       );
     },
 
@@ -393,17 +518,19 @@ export function HomeView({ home, trust, faqs, products, testimonials }: HomeView
     <main id="home" className="flex-1">
       {/* ============================ HERO ============================ */}
       <section data-section="hero" aria-labelledby="hero-title" className="relative w-full overflow-hidden bg-forest-900">
-        <div className="relative aspect-[9/16] w-full md:aspect-[4/3] lg:aspect-[16/9]">
+        {/* phones: the words set the height and the tall photo fills behind them, pinned to its
+            bottom so the jar always sits below the text; laptop+: fixed wide ratio, text overlaid */}
+        <div className="relative w-full md:aspect-[4/3] lg:aspect-[16/9]">
           <ArtPicture
             eager
             alt={hero.imageAlt}
             desktop={{ src: hero.imageDesktop, width: 1672, height: 941 }}
             mobile={{ src: hero.imageMobile, width: 941, height: 1672 }}
-            className="md:object-[80%_center] lg:object-center"
+            className="max-md:top-auto max-md:h-auto max-md:aspect-[9/16] max-md:[mask-image:linear-gradient(to_bottom,transparent,black_14%)] md:object-[80%_center] lg:object-center"
           />
           {/* readability overlays */}
           <div className="absolute inset-0 bg-gradient-to-b from-forest-950/75 via-forest-950/35 to-transparent md:bg-gradient-to-r md:from-forest-950/80 md:via-forest-950/40 md:to-transparent" />
-          <div className="absolute inset-0">
+          <div className="relative md:absolute md:inset-0">
             <div className="container-main flex h-full flex-col pt-[clamp(1.25rem,6vw,3rem)] md:justify-center md:pt-0 lg:pb-16">
               <div className="max-w-[34rem] text-cream-50 md:max-w-[52%] lg:max-w-[46%]">
                 {hero.eyebrow && (
@@ -422,6 +549,8 @@ export function HomeView({ home, trust, faqs, products, testimonials }: HomeView
                   </div>
                 )}
               </div>
+              {/* phones: room for the jar below the words, so they never sit on it */}
+              <div aria-hidden="true" className="h-[106vw] shrink-0 md:hidden" />
             </div>
           </div>
         </div>
@@ -453,6 +582,29 @@ export function HomeView({ home, trust, faqs, products, testimonials }: HomeView
 
       {visible.map((k, i) => sections[k](i === 0 ? CREAM_50 : SECTION_BG[visible[i - 1]]))}
     </main>
+  );
+}
+
+/** A round "pure bilona ghee" stamp laid over the purity photo. */
+function Seal({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 160 160" width="152" height="152" aria-hidden="true" className={`drop-shadow-lg ${className}`}>
+      <defs>
+        <path id="seal-ring" d="M80 80 m-58 0 a58 58 0 1 1 116 0 a58 58 0 1 1 -116 0" />
+      </defs>
+      <circle cx="80" cy="80" r="78" fill="#1e4a28" />
+      <circle cx="80" cy="80" r="72" fill="none" stroke="#ebb93a" strokeWidth="1.5" strokeDasharray="2 4" />
+      <circle cx="80" cy="80" r="44" fill="none" stroke="#ebb93a" strokeWidth="1.5" />
+      <text fill="#f3cf6b" fontSize="13" fontWeight="700" letterSpacing="3.2" fontFamily="var(--font-sans), system-ui, sans-serif">
+        <textPath href="#seal-ring">PURE · BILONA · GHEE · FARMLY FARMS ·</textPath>
+      </text>
+      <text x="80" y="76" textAnchor="middle" fill="#fdfaf3" fontSize="19" fontWeight="700" fontFamily="var(--font-serif), Georgia, serif">
+        HAND
+      </text>
+      <text x="80" y="96" textAnchor="middle" fill="#f3cf6b" fontSize="11" fontWeight="700" letterSpacing="1.5" fontFamily="var(--font-sans), system-ui, sans-serif">
+        CHURNED
+      </text>
+    </svg>
   );
 }
 

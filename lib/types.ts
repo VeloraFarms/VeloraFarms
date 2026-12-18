@@ -101,10 +101,13 @@ export type Cta = { label: string; href: string };
 export type HomeSectionKey =
   | "products"
   | "trustbar"
+  | "chooser"
+  | "journey"
   | "bilona"
   | "process"
   | "compare"
   | "benefits"
+  | "purity"
   | "farm"
   | "testimonials"
   | "faq"
@@ -112,6 +115,26 @@ export type HomeSectionKey =
 
 /** One line of the home comparison: what it is, ours, regular ghee. */
 export type CompareRow = { label: string; ours: string; other: string };
+
+/** One ghee in the home "which ghee is for you" chooser. */
+export type ChooserItem = {
+  short: string;
+  title: string;
+  tagline: string;
+  badge: string;
+  colour: string;
+  texture: string;
+  taste: string;
+  bestFor: string;
+  image: string;
+  imageAlt: string;
+  /** usually a product page; the card shows its sizes and price per litre */
+  href: string;
+  buttonLabel: string;
+};
+
+/** One stop of the home "milk to ghee" story. */
+export type JourneyStep = { title: string; text: string; image: string; imageAlt: string };
 
 export type HomeContent = {
   hero: {
@@ -144,6 +167,28 @@ export type HomeContent = {
     image2: string;
     image2Alt: string;
     button: Cta;
+  };
+  chooser: { show: boolean; eyebrow: string; title: string; sub: string; items: ChooserItem[] };
+  /** a scroll story from milk to jar, with optional numbers on top */
+  journey: {
+    show: boolean;
+    eyebrow: string;
+    title: string;
+    text: string;
+    stats: { value: string; label: string }[];
+    steps: JourneyStep[];
+  };
+  /** lab tests and licences: the report button and FSSAI badge hide until filled */
+  purity: {
+    show: boolean;
+    eyebrow: string;
+    title: string;
+    text: string;
+    checks: IconItem[];
+    fssai: string;
+    report: Cta;
+    image: string;
+    imageAlt: string;
   };
   bilona: { show: boolean; eyebrow: string; title: string; text: string; image: string; imageAlt: string; points: IconItem[] };
   process: { show: boolean; eyebrow: string; title: string; steps: IconItem[] };

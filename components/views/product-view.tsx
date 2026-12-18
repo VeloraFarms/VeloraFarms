@@ -6,7 +6,7 @@ import { ProductCard } from "@/components/product-card";
 import { PRODUCT_GRID } from "@/components/product-grid";
 import { FlaskIcon, LeafIcon, PlusIcon, TruckIcon, WalletIcon } from "@/components/icons";
 import { Breadcrumbs, Price, SectionHeading } from "@/components/ui";
-import { GALLERY_EXTRAS, discountPct, formatINR, groupProducts, shippingText } from "@/lib/products";
+import { GALLERY_EXTRAS, bestValueId, discountPct, formatINR, groupProducts, shippingText, unitPriceText } from "@/lib/products";
 import type { DeliverySettings, Product, PublicReview } from "@/lib/types";
 
 /** Photos for a product's gallery: its own photos, then our farm photos. */
@@ -49,6 +49,8 @@ export function ProductView({
   // other sizes of the same ghee (for the size picker)
   const sizes = p.groupId ? products.filter((x) => x.groupId === p.groupId) : [p];
   const off = discountPct(p);
+  const perUnit = unitPriceText(p);
+  const bestId = bestValueId(sizes);
   // the other kinds of ghee, one card each
   const related = groupProducts(products)
     .filter((g) => !g.variants.some((x) => x.id === p.id || (p.groupId && x.groupId === p.groupId)))
@@ -173,6 +175,7 @@ export function ProductView({
                     You save {formatINR(p.mrp! - p.price)} ·{" "}
                   </span>
                 )}
+                {perUnit && <span className="tabular-nums">{perUnit} · </span>}
                 Inclusive of all taxes · {shipping}
               </p>
 
@@ -191,6 +194,7 @@ export function ProductView({
                   >
                     {sizes.map((s) => {
                       const active = s.slug === p.slug;
+                      const sUnit = unitPriceText(s);
                       return (
                         <li key={s.slug}>
                           <Link
@@ -204,12 +208,24 @@ export function ProductView({
                                 : "border-cream-200 bg-white text-forest-900 hover:border-forest-800"
                             }`}
                           >
-                            <span className="font-semibold lg:text-lg">{s.sizeLabel}</span>
+                            <span className="flex items-center gap-2 font-semibold lg:text-lg">
+                              {s.sizeLabel}
+                              {s.id === bestId && (
+                                <span className="rounded-full bg-gold-400 px-2 py-0.5 text-xs font-bold leading-none text-forest-950">
+                                  Best Value
+                                </span>
+                              )}
+                            </span>
                             <span
                               className={`text-sm tabular-nums ${active ? "text-cream-100" : "text-ink-muted"}`}
                             >
                               {s.stock > 0 ? `₹${s.price.toLocaleString("en-IN")}` : "Sold out"}
                             </span>
+                            {s.stock > 0 && sUnit && (
+                              <span className={`text-xs tabular-nums ${active ? "text-cream-100" : "text-ink-muted"}`}>
+                                {sUnit}
+                              </span>
+                            )}
                           </Link>
                         </li>
                       );

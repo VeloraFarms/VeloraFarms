@@ -174,7 +174,7 @@ function HomeEditor({ pages }: { pages: PageContent }) {
                 <Text label="Text under the title" value={h.products.sub} max={800} rows={2} optional onChange={(sub) => up("products", { sub })} />
                 <div>
                   <label htmlFor="home-limit" className="mb-1 block text-sm font-semibold text-forest-900">
-                    How many products
+                    How many product cards (one per jar size)
                   </label>
                   <select id="home-limit" value={h.products.limit} onChange={(e) => up("products", { limit: Number(e.target.value) })} className={inputCls}>
                     {[4, 8, 12].map((n) => (
@@ -204,6 +204,94 @@ function HomeEditor({ pages }: { pages: PageContent }) {
                     </div>
                   )}
                 />
+              </Section>
+            );
+          case "chooser":
+            return (
+              <Section key={k} {...common} hint="Our ghee side by side: colour, texture, taste and what each is best for">
+                <Text label="Small line above the title" value={h.chooser.eyebrow} max={60} optional onChange={(eyebrow) => up("chooser", { eyebrow })} />
+                <Text label="Title" value={h.chooser.title} max={120} onChange={(title) => up("chooser", { title })} />
+                <Text label="Text under the title" value={h.chooser.sub} max={800} rows={2} optional onChange={(sub) => up("chooser", { sub })} />
+                <ListEditor
+                  items={h.chooser.items}
+                  onChange={(items) => up("chooser", { items })}
+                  max={4}
+                  addLabel="Add Ghee"
+                  make={() => ({ short: "", title: "", tagline: "", badge: "", colour: "", texture: "", taste: "", bestFor: "", image: "", imageAlt: "", href: "/shop", buttonLabel: "" })}
+                  render={(it, set, i) => (
+                    <div className="grid gap-2">
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <Text label="Name" value={it.title} max={120} onChange={(title) => set({ ...it, title })} />
+                        <Text label="Short name (tab on phones)" value={it.short} max={24} onChange={(short) => set({ ...it, short })} />
+                      </div>
+                      <Text label="Tagline" value={it.tagline} max={80} optional onChange={(tagline) => set({ ...it, tagline })} />
+                      <Text label="Badge" value={it.badge} max={30} optional hint="e.g. Most premium. Leave empty for none." onChange={(badge) => set({ ...it, badge })} />
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        <Text label="Colour" value={it.colour} max={60} optional onChange={(colour) => set({ ...it, colour })} />
+                        <Text label="Texture" value={it.texture} max={60} optional onChange={(texture) => set({ ...it, texture })} />
+                        <Text label="Taste" value={it.taste} max={60} optional onChange={(taste) => set({ ...it, taste })} />
+                      </div>
+                      <Text label="Best for" value={it.bestFor} max={160} optional onChange={(bestFor) => set({ ...it, bestFor })} />
+                      <Picture label="Picture" value={it.image} fallback={D.chooser.items[i]?.image ?? ""} aspect="aspect-square" onChange={(image) => set({ ...it, image })} />
+                      <Text label="Picture description" value={it.imageAlt} max={200} onChange={(imageAlt) => set({ ...it, imageAlt })} />
+                      <CtaInput
+                        label="Button (link it to a product page to show its sizes and price per litre)"
+                        value={{ label: it.buttonLabel, href: it.href }}
+                        onChange={(b) => set({ ...it, buttonLabel: b.label, href: b.href })}
+                      />
+                    </div>
+                  )}
+                />
+              </Section>
+            );
+          case "journey":
+            return (
+              <Section key={k} {...common} hint="Scroll story from milk to jar. The photo changes as each step scrolls past.">
+                <Text label="Small line above the title" value={h.journey.eyebrow} max={60} optional onChange={(eyebrow) => up("journey", { eyebrow })} />
+                <Text label="Title" value={h.journey.title} max={120} onChange={(title) => up("journey", { title })} />
+                <Text label="Text under the title" value={h.journey.text} max={800} rows={3} optional onChange={(text) => up("journey", { text })} />
+                <p className="text-sm text-ink-muted">Numbers (optional, up to 4), e.g. “40 L” and “milk for 1 L of ghee”. Use only real figures from the farm.</p>
+                <ListEditor
+                  items={h.journey.stats}
+                  onChange={(stats) => up("journey", { stats })}
+                  max={4}
+                  addLabel="Add Number"
+                  make={() => ({ value: "", label: "" })}
+                  render={(st, set) => (
+                    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                      <Text label="Number" value={st.value} max={20} onChange={(value) => set({ ...st, value })} />
+                      <Text label="What it means" value={st.label} max={60} onChange={(label) => set({ ...st, label })} />
+                    </div>
+                  )}
+                />
+                <ListEditor
+                  items={h.journey.steps}
+                  onChange={(steps) => up("journey", { steps })}
+                  max={8}
+                  addLabel="Add Step"
+                  make={() => ({ title: "", text: "", image: "", imageAlt: "" })}
+                  render={(st, set, i) => (
+                    <div className="grid gap-2">
+                      <Text label={`Step ${i + 1} title`} value={st.title} max={120} onChange={(title) => set({ ...st, title })} />
+                      <Text label="Text" value={st.text} max={400} rows={3} optional onChange={(text) => set({ ...st, text })} />
+                      <Picture label="Picture" value={st.image} fallback={D.journey.steps[i]?.image ?? ""} onChange={(image) => set({ ...st, image })} />
+                      <Text label="Picture description" value={st.imageAlt} max={200} onChange={(imageAlt) => set({ ...st, imageAlt })} />
+                    </div>
+                  )}
+                />
+              </Section>
+            );
+          case "purity":
+            return (
+              <Section key={k} {...common} hint="Lab tests, FSSAI licence and what is not in the jar">
+                <Text label="Small line above the title" value={h.purity.eyebrow} max={60} optional onChange={(eyebrow) => up("purity", { eyebrow })} />
+                <Text label="Title" value={h.purity.title} max={120} onChange={(title) => up("purity", { title })} />
+                <Text label="Text" value={h.purity.text} max={800} rows={3} optional onChange={(text) => up("purity", { text })} />
+                <IconItems items={h.purity.checks} onChange={(checks) => up("purity", { checks })} max={6} addLabel="Add Point" />
+                <Text label="FSSAI licence number" value={h.purity.fssai} max={20} optional hint="Shown as a badge. Leave empty to hide it." onChange={(fssai) => up("purity", { fssai })} />
+                <CtaInput label="Lab report button (link to the report PDF or page)" value={h.purity.report} onChange={(report) => up("purity", { report })} />
+                <Picture label="Picture" value={h.purity.image} fallback={D.purity.image} aspect="aspect-square" onChange={(image) => up("purity", { image })} />
+                <Text label="Picture description" value={h.purity.imageAlt} max={200} onChange={(imageAlt) => up("purity", { imageAlt })} />
               </Section>
             );
           case "compare":

@@ -67,11 +67,14 @@ body {
   font-variant-numeric: lining-nums;
 }
 
-img,
-video {
-  max-width: 100%;
-  height: auto;
-  display: block;
+/* in the base layer, so utilities such as h-full still win over height: auto */
+@layer base {
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+    display: block;
+  }
 }
 
 /* Browsers give fieldsets min-width: min-content, which lets wide content push them off small screens */

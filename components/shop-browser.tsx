@@ -18,8 +18,11 @@ const SORTS: SortOption<Sort>[] = [
 
 export function ShopBrowser() {
   const { products: PRODUCTS, categories } = useSiteData();
-  // one card per kind of ghee; its sizes are picked on the product page
-  const GROUPS = useMemo(() => groupProducts(PRODUCTS), [PRODUCTS]);
+  // one card per jar size, each kind of ghee kept together, smallest jar first
+  const ITEMS = useMemo(
+    () => groupProducts(PRODUCTS).flatMap((g) => g.variants.map((p) => ({ p, family: g.variants }))),
+    [PRODUCTS],
+  );
   // only categories that have something to show
   const FILTERS = [
     { value: "all", label: "All Ghee" },
@@ -33,17 +36,15 @@ export function ShopBrowser() {
   const q = useDeferredValue(query.trim().toLowerCase());
 
   const results = useMemo(() => {
-    const list = GROUPS.filter(
-      ({ variants: [p] }) =>
+    const list = ITEMS.filter(
+      ({ p }) =>
         (cat === "all" || p.categoryId === cat) &&
-        (!q || `${p.name} ${p.categoryName}`.toLowerCase().includes(q)),
+        (!q || `${p.name} ${p.sizeLabel} ${p.categoryName}`.toLowerCase().includes(q)),
     );
-    // by the price shown on the card (the smallest jar)
-    const price = (g: (typeof list)[number]) => g.variants[0].price;
-    if (sort === "price-asc") return [...list].sort((a, b) => price(a) - price(b));
-    if (sort === "price-desc") return [...list].sort((a, b) => price(b) - price(a));
+    if (sort === "price-asc") return [...list].sort((a, b) => a.p.price - b.p.price);
+    if (sort === "price-desc") return [...list].sort((a, b) => b.p.price - a.p.price);
     return list;
-  }, [GROUPS, cat, sort, q]);
+  }, [ITEMS, cat, sort, q]);
 
   const reset = () => {
     setCat("all");
@@ -75,14 +76,14 @@ export function ShopBrowser() {
       </div>
 
       <p aria-live="polite" className="mt-5 text-ink-muted">
-        Showing {results.length} of {GROUPS.length} products
+        Showing {results.length} of {ITEMS.length} products
       </p>
 
       {results.length > 0 ? (
         <ul className={`mt-4 ${PRODUCT_GRID}`}>
-          {results.map((g, i) => (
-            <li key={g.key} className="min-w-0">
-              <ProductCard variants={g.variants} headingLevel="h2" eager={i < 2} />
+          {results.map(({ p, family }, i) => (
+            <li key={p.id} className="min-w-0">
+              <ProductCard variants={[p]} family={family} headingLevel="h2" eager={i < 2} />
             </li>
           ))}
         </ul>
