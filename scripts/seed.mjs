@@ -20,8 +20,8 @@ const SETTINGS = {
     email: "authyfoods.dash@outlook.com",
     addressLine1: "Kemthal, Aligarh,",
     addressLine2: "Uttar Pradesh, India",
-    instagram: "",
-    facebook: "",
+    instagram: "https://www.instagram.com/farmly_farm/",
+    facebook: "https://www.facebook.com/profile.php?id=61597935051866",
     youtube: "",
   },
   delivery: {

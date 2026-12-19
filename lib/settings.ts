@@ -48,8 +48,8 @@ export const DEFAULT_STORE: StoreSettings = {
   email: "",
   addressLine1: "",
   addressLine2: "",
-  instagram: "",
-  facebook: "",
+  instagram: "https://www.instagram.com/farmly_farm/",
+  facebook: "https://www.facebook.com/profile.php?id=61597935051866",
   youtube: "",
 };
 
