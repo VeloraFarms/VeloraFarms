@@ -22,9 +22,9 @@ const BUFFALO = {
 
 const A2_COW = {
   category: "a2-cow-bilona-ghee",
-  name: "A2 Cow Bilona Ghee",
+  name: "Desi Cow A2 Bilona Ghee",
   description: [
-    "Our A2 Cow Bilona Ghee is made from the A2 milk of indigenous desi cows raised on our family farm in Kemthal, Aligarh. The milk is set into curd, hand-churned with a wooden bilona to separate fresh makkhan, and then slowly heated on a low flame.",
+    "Our Desi Cow A2 Bilona Ghee is made from the A2 milk of indigenous desi cows raised on our family farm in Kemthal, Aligarh. The milk is set into curd, hand-churned with a wooden bilona to separate fresh makkhan, and then slowly heated on a low flame.",
     "The result is a golden, grainy ghee with a rich, nutty aroma, just like the ghee made in Indian homes for generations. Use it for tadka, rotis, parathas, dal, sweets or a spoonful with warm rice.",
   ],
   highlights: [
@@ -39,9 +39,9 @@ const A2_COW = {
 
 const GIR_COW = {
   category: "a2-gir-cow-bilona-ghee",
-  name: "A2 Gir Cow Bilona Ghee",
+  name: "Gir Cow A2 Bilona Ghee",
   description: [
-    "Our A2 Gir Cow Bilona Ghee is made only from the A2 milk of Gir cows, one of India's most loved indigenous breeds, raised on our family farm in Kemthal, Aligarh. The milk is set into curd, hand-churned with a wooden bilona to separate fresh makkhan, and then slowly heated on a low flame.",
+    "Our Gir Cow A2 Bilona Ghee is made only from the A2 milk of Gir cows, one of India's most loved indigenous breeds, raised on our family farm in Kemthal, Aligarh. The milk is set into curd, hand-churned with a wooden bilona to separate fresh makkhan, and then slowly heated on a low flame.",
     "Gir cow ghee has a deep golden colour, a grainy texture and a rich, sweet aroma. It is our most premium ghee, perfect with hot rotis and rice, for tadka, or for festive sweets.",
   ],
   highlights: [
@@ -55,9 +55,9 @@ const GIR_COW = {
 };
 
 export const CATEGORIES = [
-  { slug: "buffalo-bilona-ghee", name: "Buffalo Bilona Ghee", sort_order: 1 },
-  { slug: "a2-cow-bilona-ghee", name: "A2 Cow Bilona Ghee", sort_order: 2 },
-  { slug: "a2-gir-cow-bilona-ghee", name: "A2 Gir Cow Bilona Ghee", sort_order: 3 },
+  { slug: "a2-gir-cow-bilona-ghee", name: "Gir Cow A2 Bilona Ghee", sort_order: 1 },
+  { slug: "a2-cow-bilona-ghee", name: "Desi Cow A2 Bilona Ghee", sort_order: 2 },
+  { slug: "buffalo-bilona-ghee", name: "Buffalo Bilona Ghee", sort_order: 3 },
 ];
 
 // Photos that stood in for the real ones before they were made; migrate-variants
@@ -91,23 +91,23 @@ const variant = (base, sizeKey, { price, mrp, image, short }) => ({
 });
 
 export const PRODUCTS = [
-  variant(BUFFALO, "500ml", {
-    price: 855,
-    mrp: 950,
-    image: "/images/buffalo-ghee-500ml.png",
-    short: "Thick, creamy Bilona ghee from the milk of our buffaloes. A trial pack to taste the difference.",
+  variant(GIR_COW, "500ml", {
+    price: 1575,
+    mrp: 1750,
+    image: "/images/a2-gir-cow-ghee-500ml.png",
+    short: "Premium Bilona ghee from the A2 milk of Gir cows. A trial pack to taste its rich, deep flavour.",
   }),
-  variant(BUFFALO, "1l", {
-    price: 1615,
-    mrp: 1900,
-    image: "/images/buffalo-ghee-1l.png",
-    short: "Thick, creamy Bilona ghee from the milk of our buffaloes, rich in taste and aroma.",
+  variant(GIR_COW, "1l", {
+    price: 2975,
+    mrp: 3500,
+    image: "/images/a2-gir-cow-ghee-1l.png",
+    short: "Premium Bilona ghee from the A2 milk of Gir cows, deep golden and grainy with a rich aroma.",
   }),
-  variant(BUFFALO, "5l", {
-    price: 7600,
-    mrp: 9500,
-    image: "/images/buffalo-ghee-5l.png",
-    short: "Our buffalo Bilona ghee in a large family jar, the best value for sweets and daily cooking.",
+  variant(GIR_COW, "5l", {
+    price: 14000,
+    mrp: 17500,
+    image: "/images/a2-gir-cow-ghee-5l.png",
+    short: "Our premium A2 Gir cow Bilona ghee in a large family jar, for families who use it every day.",
   }),
 
   variant(A2_COW, "500ml", {
@@ -129,22 +129,22 @@ export const PRODUCTS = [
     short: "Our A2 Bilona cow ghee in a large family jar, the best value for regular use.",
   }),
 
-  variant(GIR_COW, "500ml", {
-    price: 1575,
-    mrp: 1750,
-    image: "/images/a2-gir-cow-ghee-500ml.png",
-    short: "Premium Bilona ghee from the A2 milk of Gir cows. A trial pack to taste its rich, deep flavour.",
+  variant(BUFFALO, "500ml", {
+    price: 855,
+    mrp: 950,
+    image: "/images/buffalo-ghee-500ml.png",
+    short: "Thick, creamy Bilona ghee from the milk of our buffaloes. A trial pack to taste the difference.",
   }),
-  variant(GIR_COW, "1l", {
-    price: 2975,
-    mrp: 3500,
-    image: "/images/a2-gir-cow-ghee-1l.png",
-    short: "Premium Bilona ghee from the A2 milk of Gir cows, deep golden and grainy with a rich aroma.",
+  variant(BUFFALO, "1l", {
+    price: 1615,
+    mrp: 1900,
+    image: "/images/buffalo-ghee-1l.png",
+    short: "Thick, creamy Bilona ghee from the milk of our buffaloes, rich in taste and aroma.",
   }),
-  variant(GIR_COW, "5l", {
-    price: 14000,
-    mrp: 17500,
-    image: "/images/a2-gir-cow-ghee-5l.png",
-    short: "Our premium A2 Gir cow Bilona ghee in a large family jar, for families who use it every day.",
+  variant(BUFFALO, "5l", {
+    price: 7600,
+    mrp: 9500,
+    image: "/images/buffalo-ghee-5l.png",
+    short: "Our buffalo Bilona ghee in a large family jar, the best value for sweets and daily cooking.",
   }),
 ];
