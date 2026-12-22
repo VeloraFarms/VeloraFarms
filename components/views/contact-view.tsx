@@ -11,7 +11,25 @@ export function ContactView({ contact, store, faqs }: { contact: ContactContent;
   const address = [store.addressLine1, store.addressLine2].filter(Boolean).join(" ");
 
   const cards = [
-    store.phone && { icon: PhoneIcon, title: "Call Us", body: store.phone, href: phoneHref(store.phone), note: contact.phoneNote },
+    store.phone &&
+      (store.phone2
+        ? {
+            // two numbers: each is its own link, so the card itself is not one
+            icon: PhoneIcon,
+            title: "Call Us",
+            body: (
+              <span className="flex flex-col">
+                {[store.phone, store.phone2].map((p) => (
+                  <a key={p} href={phoneHref(p)} className="w-fit py-1 hover:text-forest-700 hover:underline">
+                    {p}
+                  </a>
+                ))}
+              </span>
+            ),
+            href: "",
+            note: contact.phoneNote,
+          }
+        : { icon: PhoneIcon, title: "Call Us", body: store.phone, href: phoneHref(store.phone), note: contact.phoneNote }),
     store.email && {
       icon: MailIcon,
       title: "Email Us",

@@ -16,8 +16,9 @@ const SETTINGS = {
   store: {
     name: "Farmly Farms",
     tagline: "Traditional A2 Bilona Ghee from our family farm in Kemthal, Aligarh.",
-    phone: "+91 7019241509",
-    email: "authyfoods.dash@outlook.com",
+    phone: "+91 92597 45644",
+    phone2: "+91 83928 32631",
+    email: "info@farmlyproducts.com",
     addressLine1: "Kemthal, Aligarh,",
     addressLine2: "Uttar Pradesh, India",
     instagram: "https://www.instagram.com/farmly_farm/",

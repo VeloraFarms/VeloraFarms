@@ -14,9 +14,13 @@ print-ready label for each size is saved to design/labels/print/<slug>.png,
 with its QR code as a vector file (qr-<slug>.svg) for the printer.
 The Gir and Buffalo labels are first corrected by scripts/fix_labels.py.
 
+The hero and CTA scene photos (SCENES) get the same label, wrapped over the
+blank cream band their jar already has. Only those: python scripts/brand_jars.py --scenes
+
 Needs: pip install segno numpy pillow
 """
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -66,6 +70,22 @@ JARS = {
     "a2-gir-cow-ghee-500ml.png": ("gir-cow", None, (310, 536, 909, 996)),
     "a2-gir-cow-ghee-1l.png": ("gir-cow", "NET QTY 1 L", (297, 277, 938, 975)),
     "a2-gir-cow-ghee-5l.png": ("gir-cow", "NET QTY 5 L", (237, 338, 1014, 1053)),
+}
+# Scene photos (hero, CTA, about) whose jar already wears a blank cream label: the new label is
+# wrapped over that blank band. photo: (label, net qty text, product slug, blank band x0, y0, x1, y1
+# measured on the raw photo, tilt as a share of the radius: how much the band's edges rise at the sides).
+SCENES = {
+    "hero-desktop.png": ("a2-cow", None, "a2-cow-bilona-ghee-500ml", (1109, 376, 1492, 622), 0.1),
+    "hero-mobile.png": ("a2-cow", None, "a2-cow-bilona-ghee-500ml", (327, 941, 775, 1230), 0.1),
+    "cta-desktop.png": ("a2-cow", "NET QTY 1 L", "a2-cow-bilona-ghee-1l", (234, 383, 613, 673), 0.1),
+    "cta-mobile.png": ("a2-cow", "NET QTY 1 L", "a2-cow-bilona-ghee-1l", (285, 995, 689, 1300), 0.1),
+    # open jar, no label in the photo: the box is the glass's straight part where a label would sit.
+    # Seen more from above than the others, so the band's edges rise more at the sides.
+    "ghee-jar-spoon.png": ("a2-cow", None, "a2-cow-bilona-ghee-500ml", (445, 485, 1068, 885), 0.26),
+}
+# Things in front of the jar in a scene photo: these boxes are copied back from the raw photo.
+IN_FRONT = {
+    "ghee-jar-spoon.png": [(1069, 400, 1160, 660)],  # the lid leaning on the jar's right side
 }
 SS = 3  # supersample the warp
 
@@ -128,20 +148,30 @@ def blur(a, radius):
     return np.asarray(im.filter(ImageFilter.GaussianBlur(radius))).astype(np.float32) / 255.0
 
 
-def wrap_on_jar(photo, art, body, seed=0):
+def wrap_on_jar(photo, art, body, seed=0, band=None):
+    """body: the ghee body box (label placed and sized from it).
+    band: (x0, y0, x1, y1, tilt share) of a blank label already on the jar; the label covers it exactly."""
     flat, front_x = art
-    bx0, by0, bx1, by1 = body
-    bw, bh = bx1 - bx0, by1 - by0
-    cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
-    R = bw / 2 + 6  # out to the glass, a little past the ghee
     aspect = flat.width / flat.height
-    # band height: tall enough that the label reaches round past the sides (half the jar and a bit), at most 80% of the body
-    hb = min(max(0.6 * bh, math.pi * R * 1.08 / aspect), 0.8 * bh)
+    if band:
+        lx0, ly0, lx1, ly1, tilt_share = band
+        cx = (lx0 + lx1) / 2
+        R = (lx1 - lx0) / 2 + 2  # just past the paper's edge so no cream shows
+        hb = (ly1 - ly0) + 6  # 3 px over the blank band at top and bottom
+        top = ly0 - 3
+        tilt = tilt_share * R
+    else:
+        bx0, by0, bx1, by1 = body
+        bw, bh = bx1 - bx0, by1 - by0
+        cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
+        R = bw / 2 + 6  # out to the glass, a little past the ghee
+        # band height: tall enough that the label reaches round past the sides (half the jar and a bit), at most 80% of the body
+        hb = min(max(0.6 * bh, math.pi * R * 1.08 / aspect), 0.8 * bh)
+        tilt = 0.15 * R  # top and bottom edges curve like the lid: the jar is seen a little from above
+        top = cy - hb / 2 + 0.03 * bh
     k = flat.width / (hb * aspect)  # label pixels per pixel of arc on the jar
     left = min(math.pi / 2, front_x / k / R)
     right = min(math.pi / 2, (flat.width - front_x) / k / R)
-    tilt = 0.15 * R  # top and bottom edges curve like the lid: the jar is seen a little from above
-    top = cy - hb / 2 + 0.03 * bh
 
     M = 14  # room around the label for its shadow
     ox0, ox1 = int(math.floor(cx - R)) - M, int(math.ceil(cx + R)) + M
@@ -227,8 +257,22 @@ def wrap_on_jar(photo, art, body, seed=0):
     return img
 
 
+def brand_scenes(site):
+    for file, (label, qty, slug, box, tilt) in SCENES.items():
+        art = label_art(label, qty, f"{site}/products/{slug}")
+        photo = Image.open(RAW / file).convert("RGB")
+        img = wrap_on_jar(photo, art, None, seed=len(file), band=(*box, tilt))
+        for keep in IN_FRONT.get(file, []):
+            img.paste(photo.crop(keep), keep[:2])
+        img.save(OUT / file, optimize=True)
+        print("labelled", file, "->", f"{site}/products/{slug}")
+
+
 def main():
     site = site_url()
+    brand_scenes(site)
+    if "--scenes" in sys.argv:
+        return
     PRINT.mkdir(exist_ok=True)
     for file, (label, qty, body) in JARS.items():
         slug = file.removesuffix(".png").replace("-ghee-", "-bilona-ghee-")

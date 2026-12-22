@@ -21,6 +21,7 @@ export async function saveStoreSettings(input: StoreSettings, orderAlertEmail: s
     const v = cleanStore(input);
     if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return fail("Please enter a valid email address.");
     if (v.phone && v.phone.replace(/\D/g, "").length < 10) return fail("Please enter a valid phone number.");
+    if (v.phone2 && v.phone2.replace(/\D/g, "").length < 10) return fail("Please enter a valid secondary phone number.");
     for (const [k, label] of [["instagram", "Instagram"], ["facebook", "Facebook"], ["youtube", "YouTube"]] as const) {
       const raw = String(input[k] ?? "").trim();
       if (raw && !v[k]) return fail(`The ${label} link must start with https://`);

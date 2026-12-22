@@ -45,6 +45,7 @@ export const DEFAULT_STORE: StoreSettings = {
   name: "Farmly Farms",
   tagline: "Traditional A2 Bilona Ghee from our family farm in Kemthal, Aligarh.",
   phone: "",
+  phone2: "",
   email: "",
   addressLine1: "",
   addressLine2: "",
@@ -59,6 +60,7 @@ export function cleanStore(v: unknown): StoreSettings {
     name: str(o.name, 80) || DEFAULT_STORE.name,
     tagline: str(o.tagline, 200),
     phone: str(o.phone, 20),
+    phone2: str(o.phone2, 20),
     email: str(o.email, 120).toLowerCase(),
     addressLine1: str(o.addressLine1, 120),
     addressLine2: str(o.addressLine2, 120),
@@ -98,5 +100,5 @@ export function cleanContent(v: unknown): ContentSettings {
   };
 }
 
-/** "+91 70192 41509" -> "tel:+917019241509" */
+/** "+91 92597 45644" -> "tel:+919259745644" */
 export const phoneHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;

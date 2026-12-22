@@ -104,6 +104,14 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
               </a>
             </li>
             )}
+            {store.phone2 && (
+            <li>
+              <a href={phoneHref(store.phone2)} className={`flex items-start gap-3 ${footText} ${footLink}`}>
+                <PhoneIcon className={footIcon} />
+                <span>{store.phone2}</span>
+              </a>
+            </li>
+            )}
             {store.email && (
             <li>
               <a href={`mailto:${store.email}`} className={`flex items-start gap-3 ${footText} ${footLink}`}>

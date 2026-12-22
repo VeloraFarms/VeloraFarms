@@ -68,6 +68,8 @@ export type StoreSettings = {
   name: string;
   tagline: string;
   phone: string;
+  /** Second number, shown under the main one in the footer and on the Contact page. */
+  phone2: string;
   email: string;
   addressLine1: string;
   addressLine2: string;

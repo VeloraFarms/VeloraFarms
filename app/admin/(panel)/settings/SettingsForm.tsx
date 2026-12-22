@@ -84,6 +84,9 @@ function StoreForm({ s, setS, alert, setAlert }: { s: StoreSettings; setS: Sette
         <Field label="Phone" htmlFor="s-phone">
           <input id="s-phone" type="tel" value={s.phone} onChange={set("phone")} maxLength={20} placeholder="+91 98765 43210" className={inputCls} />
         </Field>
+        <Field label="Secondary phone" htmlFor="s-phone2" hint="Optional. Shown under the main number in the footer and on the Contact page.">
+          <input id="s-phone2" type="tel" value={s.phone2} onChange={set("phone2")} maxLength={20} placeholder="+91 98765 43210" className={inputCls} />
+        </Field>
         <Field label="Email" htmlFor="s-email" hint="Shown to customers in the footer and on the Contact page.">
           <input id="s-email" type="email" value={s.email} onChange={set("email")} maxLength={120} className={inputCls} />
         </Field>
