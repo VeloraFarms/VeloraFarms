@@ -19,7 +19,7 @@ export function PolicyView({ policies, which, vars }: { policies: PoliciesConten
         sub={policies.updated ? `Last updated: ${policies.updated}` : undefined}
       />
       <div data-section="body" className="container-main section-y grid grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-16">
-        <nav aria-label="Policies" className="lg:sticky lg:top-[calc(clamp(72px,6vw,104px)+1.5rem)]">
+        <nav aria-label="Policies" className="lg:sticky lg:top-[calc(clamp(80px,6.5vw,116px)+1.5rem)]">
           <ul className="no-scrollbar -mx-[4vw] flex gap-2 overflow-x-auto px-[4vw] lg:mx-0 lg:flex-col lg:gap-1 lg:px-0">
             {(Object.keys(POLICY_PATHS) as PolicyKey[]).map((k) => (
               <li key={k} className="shrink-0">

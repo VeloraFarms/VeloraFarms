@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CheckoutForm, type CheckoutPrefill } from "@/components/checkout-form";
 import { PageHeader } from "@/components/ui";
@@ -31,10 +30,10 @@ export default async function CheckoutPage() {
   );
 }
 
-/** Ordering needs an account: sends guests to log in, then back here. Fills in their details. */
+/** Open to guests. Fills in the details of customers who are logged in. */
 async function Checkout() {
   const [customer, coupons] = await Promise.all([currentCustomer(), getCheckoutCoupons()]);
-  if (!customer) redirect("/login?next=/checkout");
+  if (!customer) return <CheckoutForm guest coupons={coupons} onlinePayment={razorpayEnabled()} />;
   const a = customer.address ?? {};
   const prefill: CheckoutPrefill = {
     name: customer.name,

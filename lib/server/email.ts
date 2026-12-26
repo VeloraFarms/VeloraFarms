@@ -189,10 +189,12 @@ const reviewUrl = (o: OrderRow) => (o.items[0]?.slug ? `${SITE_URL}/products/${e
 
 function customerMail(kind: OrderEmail, o: OrderRow, store: StoreSettings) {
   const first = esc(o.customer_name.split(" ")[0]);
-  const account = `${SITE_URL}/account`;
+  // guests have no account page to look the order up on
+  const account = o.customer_id ? `${SITE_URL}/account` : null;
+  const viewOrder = account ? button(account, "View Your Order") : "";
   const track = o.tracking_url
     ? `${p(`Courier: <strong>${esc(o.courier_name ?? "")}</strong>${o.awb_code ? `<br>AWB: <strong>${esc(o.awb_code)}</strong>` : ""}`)}${button(o.tracking_url, "Track Your Order")}`
-    : button(account, "View Your Order");
+    : viewOrder;
   switch (kind) {
     case "placed":
       return {
@@ -205,8 +207,8 @@ function customerMail(kind: OrderEmail, o: OrderRow, store: StoreSettings) {
           itemsTable(o) +
           addressHtml(o) +
           p("We will email you again with tracking details as soon as it ships.") +
-          button(account, "View Your Order"),
-        text: `Hi ${o.customer_name},\n\nWe have received your order ${o.order_number}.\n\n${itemsText(o)}\n\nWe will email you tracking details when it ships.\n${account}`,
+          viewOrder,
+        text: `Hi ${o.customer_name},\n\nWe have received your order ${o.order_number}.\n\n${itemsText(o)}\n\nWe will email you tracking details when it ships.${account ? `\n${account}` : ""}`,
       };
     case "Shipped":
       return {
@@ -220,7 +222,7 @@ function customerMail(kind: OrderEmail, o: OrderRow, store: StoreSettings) {
           `Hi ${o.customer_name},\n\nYour order ${o.order_number} has been shipped.` +
           (o.courier_name ? `\nCourier: ${o.courier_name}` : "") +
           (o.awb_code ? `\nAWB: ${o.awb_code}` : "") +
-          (o.tracking_url ? `\nTrack: ${o.tracking_url}` : `\n${account}`) +
+          (o.tracking_url ? `\nTrack: ${o.tracking_url}` : account ? `\n${account}` : "") +
           (o.payment_method === "COD" ? `\nAmount to pay on delivery: ${formatINR(o.total)}` : ""),
       };
     case "Delivered":

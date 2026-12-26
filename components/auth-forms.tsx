@@ -41,7 +41,7 @@ export function AuthForms() {
 
   // why they were sent here
   const reason = next.startsWith("/checkout")
-    ? "Please log in or create an account to place your order. Your cart is saved."
+    ? "Log in or create an account to save your details and see your orders. Your cart is saved."
     : next.startsWith("/products/")
       ? "Please log in or create an account to write a review."
       : null;

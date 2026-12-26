@@ -105,9 +105,8 @@ export async function applyCoupon(code: string, items: CheckoutInput["items"]): 
 }
 
 export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> {
-  // ordering needs an account (the checkout page sends guests to log in)
+  // no account needed: a guest's order is saved without a customer id
   const customer = await currentCustomer();
-  if (!customer) return { ok: false, errors: { form: "Please log in to place your order. Your cart is saved." } };
 
   const c = {
     name: clean(input.name, 80),
@@ -147,7 +146,7 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
     p_customer: c,
     p_lines: lines.map((l) => ({ productId: l.productId, qty: l.qty })),
     p_coupon: coupon,
-    p_customer_id: customer.id,
+    p_customer_id: customer?.id ?? null,
     p_payment: payment,
   });
   if (error) {
@@ -228,18 +227,21 @@ async function loadPlaced(id: string): Promise<PlacedOrder | null> {
   };
 }
 
-/** An online order of the logged-in customer. */
+/**
+ * An online order this visitor may pay for or close: their own, or a guest order.
+ * Guests have no login to check; only the browser that placed the order is given its random id.
+ */
 async function ownOnlineOrder(orderId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(orderId))) return null;
   const customer = await currentCustomer();
-  if (!customer || !/^[0-9a-f-]{36}$/i.test(String(orderId))) return null;
   const { data } = await db()
     .from("orders")
-    .select("id, total, razorpay_order_id, payment_status")
+    .select("id, customer_id, total, razorpay_order_id, payment_status")
     .eq("id", orderId)
-    .eq("customer_id", customer.id)
     .eq("payment_method", "Online")
     .maybeSingle();
-  return data as { id: string; total: number; razorpay_order_id: string | null; payment_status: string } | null;
+  if (!data || (data.customer_id && data.customer_id !== customer?.id)) return null;
+  return data as { id: string; total: number; razorpay_order_id: string | null; payment_status: string };
 }
 
 export type PaymentResult = { ok: true; order: PlacedOrder } | { ok: false; error: string };

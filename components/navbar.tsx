@@ -60,7 +60,7 @@ function NavbarView({ pathname }: { pathname: string | null }) {
   };
 
   return (
-    <header className="sticky top-0 z-50 h-[clamp(72px,6vw,104px)] border-b border-cream-200 bg-cream-50/95 backdrop-blur">
+    <header className="sticky top-0 z-50 h-[clamp(80px,6.5vw,116px)] border-b border-cream-200 bg-cream-50/95 backdrop-blur">
       <div className="container-main flex h-full items-center justify-between gap-4">
         <Logo />
 

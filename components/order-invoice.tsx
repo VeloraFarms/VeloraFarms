@@ -1,3 +1,4 @@
+import { LogoImage } from "./logo";
 import { formatINR } from "@/lib/products";
 import type { Order, StoreSettings } from "@/lib/types";
 
@@ -45,14 +46,7 @@ export function OrderInvoice({
       {/* brand on the left, invoice details on the right */}
       <header className="flex flex-col gap-[5mm] border-b-[1.5pt] border-forest-800 pb-[5mm] sm:flex-row sm:items-start sm:justify-between sm:gap-[8mm]">
         <div>
-          <div className="inline-flex flex-col items-center leading-none text-forest-800">
-            <svg viewBox="2 4 20 10.5" fill="currentColor" aria-hidden="true" className="mb-[0.1em] h-[0.9em] w-auto text-gold-600">
-              <path d="M11.2 22V12.8C11.2 8 8 4.6 2.6 4.6 2.6 9.4 5.8 12.8 11.2 12.8Z" />
-              <path d="M12.8 22V12.8C12.8 8 16 4.6 21.4 4.6 21.4 9.4 18.2 12.8 12.8 12.8Z" />
-            </svg>
-            <span className="font-serif text-[2.4em] font-extrabold leading-[0.95] tracking-[0.05em]">FARMLY</span>
-            <span className="mr-[-0.55em] mt-[0.2em] text-[0.7em] font-bold tracking-[0.55em] text-gold-600">FARMS</span>
-          </div>
+          <LogoImage sizes="150px" className="h-[8.5em] print:h-[30mm]" />
           <div className="mt-[3mm] text-[0.85em] leading-normal text-[#4b5563]">
             <p className="font-semibold text-forest-900">{store.name}</p>
             {storeAddress.map((l) => (

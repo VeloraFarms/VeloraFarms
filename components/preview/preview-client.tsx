@@ -158,7 +158,7 @@ export default function PreviewClient({ initial }: { initial: PreviewData }) {
     <SiteDataProvider value={{ products: catalogue, categories, settings }}>
       <StoreProvider>
         {/* the frame shows the page only: no scrollbar */}
-        <style>{`html{scrollbar-width:none}html::-webkit-scrollbar{display:none}[data-section]{scroll-margin-top:clamp(72px,6vw,104px)}`}</style>
+        <style>{`html{scrollbar-width:none}html::-webkit-scrollbar{display:none}[data-section]{scroll-margin-top:clamp(80px,6.5vw,116px)}`}</style>
         <TopBar items={settings.content.announcements} />
         <Navbar />
         <div className="flex flex-1 flex-col">{body}</div>

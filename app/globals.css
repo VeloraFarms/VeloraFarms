@@ -49,7 +49,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: clamp(72px, 6vw, 104px);
+  scroll-padding-top: clamp(80px, 6.5vw, 116px);
 }
 
 body {

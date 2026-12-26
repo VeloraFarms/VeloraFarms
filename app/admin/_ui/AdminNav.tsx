@@ -1,8 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode, type SVGProps } from "react";
+import cowIcon from "@/app/icon.png";
+import { LogoImage } from "@/components/logo";
 import { ADMIN_NAV_COOKIE } from "@/lib/auth-cookies";
 import type { Badges } from "@/lib/server/admin";
 import { adminLogout } from "../_actions/auth";
@@ -233,14 +236,16 @@ export default function AdminNav({ badges, collapsed: initialCollapsed = false }
   };
 
   const brand = (
-    <Link href="/admin" className="flex flex-col leading-none text-cream-50">
-      <span className="font-serif text-2xl font-extrabold tracking-[0.05em]">FARMLY</span>
-      <span className="mt-1 text-[0.75rem] font-bold tracking-[0.4em] text-gold-300">ADMIN</span>
+    <Link href="/admin" className="flex shrink-0 items-center gap-3 leading-none">
+      <span className="rounded-lg bg-cream-50 p-1">
+        <LogoImage sizes="80px" className="h-12 lg:h-[4.5rem]" />
+      </span>
+      <span className="text-[0.75rem] font-bold tracking-[0.3em] text-gold-300">ADMIN</span>
     </Link>
   );
   const miniBrand = (
-    <Link href="/admin" title="Overview" className="grid size-11 place-items-center rounded-lg font-serif text-2xl font-extrabold text-cream-50 hover:bg-white/10">
-      V<span className="sr-only">elora Admin</span>
+    <Link href="/admin" title="Overview" className="block size-11 overflow-hidden rounded-lg">
+      <Image src={cowIcon} alt="Farmly Farms Admin" sizes="44px" className="size-full" />
     </Link>
   );
 

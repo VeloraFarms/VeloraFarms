@@ -61,10 +61,13 @@ export function CheckoutForm({
   prefill = {},
   coupons = [],
   onlinePayment = false,
+  guest = false,
 }: {
   prefill?: CheckoutPrefill;
   coupons?: CheckoutCoupon[];
   onlinePayment?: boolean;
+  /** not logged in: offer the login, but don't ask for it */
+  guest?: boolean;
 }) {
   const router = useRouter();
   const { lines, subtotal, count, soldOut, setQty, removeFromCart, clearCart } = useStore();
@@ -263,6 +266,15 @@ export function CheckoutForm({
         <fieldset className="rounded-2xl border border-cream-200 bg-white p-5 shadow-sm sm:p-6 lg:p-8">
           <legend className="sr-only">Contact details</legend>
           <h2 className="font-serif text-(length:--text-fluid-h3) font-bold text-forest-900">Contact Details</h2>
+          {guest && (
+            <p className="mt-2 text-ink-muted">
+              No account needed. Have one?{" "}
+              <Link href="/login?next=/checkout" className="inline-block py-2 font-semibold text-forest-700 underline">
+                Log in
+              </Link>{" "}
+              to fill in your details.
+            </p>
+          )}
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">{field("name", "Full name", { autoComplete: "name" })}</div>
             {field("phone", "Mobile number", {
@@ -272,7 +284,7 @@ export function CheckoutForm({
               maxLength: 14,
               placeholder: "10-digit mobile number",
             })}
-            {field("email", "Email", { type: "email", autoComplete: "email" }, true)}
+            {field("email", guest ? "Email for order updates" : "Email", { type: "email", autoComplete: "email" }, true)}
           </div>
         </fieldset>
 
@@ -378,7 +390,7 @@ export function CheckoutForm({
         </fieldset>
       </div>
 
-      <aside aria-labelledby="summary-title" className="lg:sticky lg:top-[calc(clamp(72px,6vw,104px)+1.5rem)]">
+      <aside aria-labelledby="summary-title" className="lg:sticky lg:top-[calc(clamp(80px,6.5vw,116px)+1.5rem)]">
         <div className="rounded-2xl border border-cream-200 bg-cream-100 p-5 sm:p-6 lg:p-7">
           <h2 id="summary-title" className="font-serif text-(length:--text-fluid-h3) font-bold text-forest-900">
             Order Summary <span className="font-sans text-base font-medium text-ink-muted">({count} {count === 1 ? "item" : "items"})</span>
